@@ -11,6 +11,8 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
+import java.util.ArrayList;
+
 /**
  * The Knight: boss of the boss1 floor.
  * PLACEHOLDER for now. Stats below are temporary. Name and description are in the
@@ -89,7 +91,10 @@ public class Knight extends Mob {
 		return super.act();
 	}
 
-	/* Pattern 1: slam forward
+	/* Pattern 1: slam forward  /  Pattern 2: sweep
+	 * Both use the same turns, only the cells that get hit are different. The pattern is
+	 * picked at random when it starts.
+	 *
 	 * turn 1: sword goes up, the direction is locked and the line is shown
 	 * turn 2: holding
 	 * turn 3: strike on the locked line
@@ -99,10 +104,20 @@ public class Knight extends Mob {
 	 */
 	private static final int SLAM_RANGE = 4;
 
+	//pattern 2: a 90 degree fan whose centre is one cell behind the knight, radius 5 from that
+	// centre. That way the cells to its left, right and front are hit (4 cells straight ahead).
+	private static final float SWEEP_RADIUS = 5f;
+	private static final float SWEEP_BACK = 1f;
+	private static final float SWEEP_COS = 0.70710678f; //cos(45), half of 90 degrees
+
 	//0 = not in the pattern, 1-4 = the next turn to play (see slamTurn)
 	private int slamStep = 0;
-	//the locked cells in front of the knight, nearest first
+	//the locked cells that will be hit (pattern 1: the line, nearest first)
 	private int[] slamCells = null;
+	//the cell the knight was facing when the pattern started
+	private int slamAim = -1;
+	//true if the running pattern is the sweep (pattern 2)
+	private boolean sweep = false;
 
 	//the hero (or other enemy) if the knight should start the slam right now, else null
 	private Char slamTarget() {
@@ -123,15 +138,25 @@ public class Knight extends Mob {
 
 	//turn 1
 	private boolean startSlam( Char target ) {
-		//the line goes toward the target and past it, up to SLAM_RANGE cells or the first wall
-		Ballistica line = new Ballistica( pos, target.pos, Ballistica.STOP_SOLID );
-		int len = Math.min( SLAM_RANGE, line.dist );
-		if (len <= 0) return false;
+		boolean useSweep = Random.Int( 2 ) == 0;
 
-		slamCells = new int[len];
-		for (int i = 0; i < len; i++) {
-			slamCells[i] = line.path.get( i + 1 );
+		int[] cells;
+		if (useSweep) {
+			cells = sweepCells( target.pos );
+		} else {
+			//the line goes toward the target and past it, up to SLAM_RANGE cells or the first wall
+			Ballistica line = new Ballistica( pos, target.pos, Ballistica.STOP_SOLID );
+			int len = Math.min( SLAM_RANGE, line.dist );
+			cells = new int[Math.max( len, 0 )];
+			for (int i = 0; i < len; i++) {
+				cells[i] = line.path.get( i + 1 );
+			}
 		}
+		if (cells.length == 0) return false;
+
+		slamCells = cells;
+		slamAim = target.pos;
+		sweep = useSweep;
 		slamStep = 1;
 
 		//warning stays up until the strike turn
@@ -139,7 +164,7 @@ public class Knight extends Mob {
 			GameScene.targetedCell( cell, 2 * TICK );
 		}
 		if (sprite != null) {
-			sprite.turnTo( pos, slamCells[len - 1] );
+			sprite.turnTo( pos, slamAim );
 		}
 		if (Dungeon.hero != null) {
 			Dungeon.hero.interrupt();
@@ -173,7 +198,7 @@ public class Knight extends Mob {
 
 	private void slamStrike() {
 		if (sprite != null && sprite.visible) {
-			sprite.zap( slamCells[slamCells.length - 1] );
+			sprite.zap( slamAim );
 		}
 		for (int cell : slamCells) {
 			Char ch = Actor.findChar( cell );
@@ -181,6 +206,59 @@ public class Knight extends Mob {
 				attack( ch );
 			}
 		}
+	}
+
+	//pattern 2: the cells of the fan, locked toward 'aim'
+	private int[] sweepCells( int aim ) {
+		int w = Dungeon.level.width();
+		int h = Dungeon.level.height();
+		int px = pos % w, py = pos / w;
+
+		double dx = aim % w - px;
+		double dy = aim / w - py;
+		double len = Math.sqrt( dx * dx + dy * dy );
+		if (len == 0) return new int[0];
+		dx /= len;
+		dy /= len;
+
+		//centre of the fan: behind the knight
+		double cx = px - dx * SWEEP_BACK;
+		double cy = py - dy * SWEEP_BACK;
+
+		ArrayList<Integer> cells = new ArrayList<>();
+		int r = (int)Math.ceil( SWEEP_RADIUS ) + 1;
+		for (int oy = -r; oy <= r; oy++) {
+			for (int ox = -r; ox <= r; ox++) {
+				int x = px + ox, y = py + oy;
+				if (x < 0 || y < 0 || x >= w || y >= h) continue;
+				int cell = x + y * w;
+				if (cell == pos || !Dungeon.level.insideMap( cell ) || Dungeon.level.solid[cell]) continue;
+
+				//nothing behind the knight is hit (this also leaves out the fan's centre cell)
+				if (ox * dx + oy * dy < -1e-6) continue;
+
+				//the cells right next to the knight on its left, right and front are always hit
+				boolean beside = Math.max( Math.abs( ox ), Math.abs( oy ) ) == 1;
+
+				double vx = x - cx, vy = y - cy;
+				double dist = Math.sqrt( vx * vx + vy * vy );
+				boolean inFan = dist <= SWEEP_RADIUS + 1e-6
+						&& vx * dx + vy * dy >= dist * SWEEP_COS - 1e-6;
+
+				if (!beside && !inFan) continue;
+
+				//nothing is hit through walls
+				Ballistica los = new Ballistica( pos, cell, Ballistica.STOP_SOLID );
+				int idx = los.path.indexOf( cell );
+				if (idx < 0 || idx > los.dist) continue;
+
+				cells.add( cell );
+			}
+		}
+
+		int[] result = new int[cells.size()];
+		for (int i = 0; i < result.length; i++) result[i] = cells.get( i );
+		return result;
 	}
 
 	@Override
@@ -209,12 +287,16 @@ public class Knight extends Mob {
 	private static final String INTRO_TURNS_KEY = "intro_turns";
 	private static final String SLAM_STEP_KEY = "slam_step";
 	private static final String SLAM_CELLS_KEY = "slam_cells";
+	private static final String SLAM_AIM_KEY = "slam_aim";
+	private static final String SLAM_SWEEP_KEY = "slam_sweep";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( INTRO_TURNS_KEY, introTurns );
 		bundle.put( SLAM_STEP_KEY, slamStep );
+		bundle.put( SLAM_AIM_KEY, slamAim );
+		bundle.put( SLAM_SWEEP_KEY, sweep );
 		if (slamCells != null) {
 			bundle.put( SLAM_CELLS_KEY, slamCells );
 		}
@@ -225,8 +307,10 @@ public class Knight extends Mob {
 		super.restoreFromBundle( bundle );
 		introTurns = bundle.getInt( INTRO_TURNS_KEY );
 		slamStep = bundle.getInt( SLAM_STEP_KEY );
+		slamAim = bundle.contains( SLAM_AIM_KEY ) ? bundle.getInt( SLAM_AIM_KEY ) : -1;
+		sweep = bundle.getBoolean( SLAM_SWEEP_KEY );
 		slamCells = bundle.contains( SLAM_CELLS_KEY ) ? bundle.getIntArray( SLAM_CELLS_KEY ) : null;
-		if (slamCells == null || slamCells.length == 0) {
+		if (slamCells == null || slamCells.length == 0 || slamAim < 0) {
 			slamStep = 0;
 			slamCells = null;
 		}
