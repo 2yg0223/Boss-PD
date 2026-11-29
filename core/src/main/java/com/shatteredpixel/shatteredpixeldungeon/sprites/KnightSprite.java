@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.sprites;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.watabou.noosa.MovieClip;
 import com.watabou.noosa.TextureFilm;
+import com.watabou.utils.Random;
 
 /**
  * Knight boss sprite. TEMPORARY: it uses the Warrior hero sprite wearing armor
@@ -41,5 +42,37 @@ public class KnightSprite extends MobSprite {
 		zap = attack.clone();
 
 		play( idle );
+	}
+
+	//vibrates while it is the turn right before an attack lands, so it can be seen coming
+	private boolean vibrating = false;
+	//the offset that was added to x on the last frame
+	private float vibrateOffset = 0f;
+
+	public void vibrate( boolean on ) {
+		vibrating = on;
+	}
+
+	@Override
+	public void update() {
+		//take the last offset away first, so that movement and animations work from the real
+		// position
+		if (vibrateOffset != 0f) {
+			x -= vibrateOffset;
+			vibrateOffset = 0f;
+		}
+
+		super.update();
+
+		if (vibrating) {
+			vibrateOffset = Random.Float( -0.8f, 0.8f );
+			x += vibrateOffset;
+		}
+	}
+
+	@Override
+	public void die() {
+		vibrating = false;
+		super.die();
 	}
 }

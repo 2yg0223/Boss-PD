@@ -45,8 +45,23 @@ public class Knight extends Mob {
 	private static final int INTRO_TURNS = 3;
 	private int introTurns = 0;
 
+	//vibrate on the turn right before the strike: the next time the knight acts it strikes
+	private void updateVibration() {
+		if (sprite instanceof KnightSprite) {
+			boolean strikeNext = slamCells != null && paralysed <= 0
+					&& (slamStep == 2 || (slamStep == 1 && (slamKind == KIND_THRUST || slamQuick)));
+			((KnightSprite)sprite).vibrate( strikeNext );
+		}
+	}
+
 	@Override
 	public boolean act() {
+		boolean result = knightAct();
+		updateVibration();
+		return result;
+	}
+
+	private boolean knightAct() {
 		if (state == PASSIVE) {
 			if (introTurns < INTRO_TURNS) {
 				introTurns++;
