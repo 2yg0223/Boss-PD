@@ -253,10 +253,27 @@ public class Knight extends Mob {
 		return true;
 	}
 
+	//true only while the sweep strikes: that attack can't be parried (see Char.canBeParried)
+	private boolean strikingUnparryable = false;
+
+	@Override
+	public boolean canBeParried() {
+		return !strikingUnparryable;
+	}
+
 	private void slamStrike() {
 		if (sprite != null && sprite.visible) {
 			sprite.zap( slamAim );
 		}
+		strikingUnparryable = slamKind == KIND_SWEEP;
+		try {
+			strikeCells();
+		} finally {
+			strikingUnparryable = false;
+		}
+	}
+
+	private void strikeCells() {
 		for (int cell : slamCells) {
 			//TEMPORARY effect: the white pixel burst of the paladin's Smite on every cell of the
 			// attack, whether or not something is on it

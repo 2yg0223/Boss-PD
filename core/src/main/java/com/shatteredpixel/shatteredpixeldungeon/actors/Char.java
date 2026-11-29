@@ -324,6 +324,11 @@ public abstract class Char extends Actor {
 		}
 	}
 
+	//boss pd: false for attacks that the hero's parry can't block
+	public boolean canBeParried() {
+		return true;
+	}
+
 	public void hitSound( float pitch ){
 		Sample.INSTANCE.play(Assets.Sounds.HIT, 1, pitch);
 	}
@@ -388,7 +393,7 @@ public abstract class Char extends Actor {
 
 			return false;
 
-		} else if (enemy.buff(Parrying.class) != null) {
+		} else if (enemy.buff(Parrying.class) != null && canBeParried()) {
 
 			//boss pd: parried. Only blocks the attack, the parry is used up
 			enemy.buff(Parrying.class).detach();
