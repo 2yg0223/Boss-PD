@@ -47,6 +47,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.En
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.HeroicLeap;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Shockwave;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
+import com.shatteredpixel.shatteredpixeldungeon.items.ParrySkill;
+import com.shatteredpixel.shatteredpixeldungeon.items.RollSkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Waterskin;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
@@ -177,6 +179,14 @@ public enum HeroClass {
 		stones.identify().collect();
 
 		Dungeon.quickslot.setSlot(0, stones);
+
+		//boss pd: skill items (no abilities yet)
+		RollSkill roll = new RollSkill();
+		roll.identify().collect();
+		Dungeon.quickslot.setSlot(1, roll);
+		ParrySkill parry = new ParrySkill();
+		parry.identify().collect();
+		Dungeon.quickslot.setSlot(2, parry);
 
 		if (hero.belongings.armor != null){
 			hero.belongings.armor.affixSeal(new BrokenSeal());
