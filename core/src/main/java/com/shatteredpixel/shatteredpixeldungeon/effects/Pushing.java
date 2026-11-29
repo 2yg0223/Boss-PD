@@ -43,6 +43,9 @@ public class Pushing extends Actor {
 
 	private Callback callback;
 
+	//how long the push takes. It starts fast and slows down until it stops
+	private float duration = Effect.DELAY;
+
 	{
 		actPriority = VFX_PRIO+10;
 	}
@@ -62,6 +65,12 @@ public class Pushing extends Actor {
 	public Pushing( Char ch, int from, int to, Callback callback ) {
 		this(ch, from, to);
 		this.callback = callback;
+	}
+
+	//boss pd: a push that takes 'duration' seconds (default is 0.15)
+	public Pushing( Char ch, int from, int to, float duration, Callback callback ) {
+		this(ch, from, to, callback);
+		this.duration = duration;
 	}
 	
 	@Override
@@ -111,8 +120,8 @@ public class Pushing extends Actor {
 			point( sprite.worldToCamera( from ) );
 			end = sprite.worldToCamera( to );
 			
-			speed.set( 2 * (end.x - x) / DELAY, 2 * (end.y - y) / DELAY );
-			acc.set( -speed.x / DELAY, -speed.y / DELAY );
+			speed.set( 2 * (end.x - x) / duration, 2 * (end.y - y) / duration );
+			acc.set( -speed.x / duration, -speed.y / duration );
 			
 			delay = 0;
 
@@ -124,7 +133,7 @@ public class Pushing extends Actor {
 		public void update() {
 			super.update();
 			
-			if ((delay += Game.elapsed) < DELAY) {
+			if ((delay += Game.elapsed) < duration) {
 				
 				sprite.x = x;
 				sprite.y = y;

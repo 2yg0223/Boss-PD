@@ -324,6 +324,10 @@ public abstract class Char extends Actor {
 		}
 	}
 
+	//boss pd: called on the attacker when the hero's parry blocked its attack
+	public void onParried( Char defender ) {
+	}
+
 	//boss pd: false for attacks that the hero's parry can't block
 	public boolean canBeParried() {
 		return true;
@@ -397,6 +401,7 @@ public abstract class Char extends Actor {
 
 			//boss pd: parried. Only blocks the attack, the parry is used up
 			enemy.buff(Parrying.class).detach();
+			onParried( enemy );
 			if (visibleFight) {
 				enemy.sprite.showStatus( CharSprite.POSITIVE, Messages.get(ParrySkill.class, "parried") );
 				Sample.INSTANCE.play(Assets.Sounds.HIT_PARRY, 1f, Random.Float(0.96f, 1.05f));

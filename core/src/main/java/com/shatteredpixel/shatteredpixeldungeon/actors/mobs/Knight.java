@@ -4,8 +4,13 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Parrying;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -14,6 +19,7 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -270,6 +276,8 @@ public class Knight extends Mob {
 
 	//true only while the sweep strikes: that attack can't be parried (see Char.canBeParried)
 	private boolean strikingUnparryable = false;
+	//the kind of the pattern while it strikes, -1 outside of the strike
+	private int strikingKind = -1;
 
 	@Override
 	public boolean canBeParried() {
@@ -281,10 +289,12 @@ public class Knight extends Mob {
 			sprite.zap( slamAim );
 		}
 		strikingUnparryable = slamKind == KIND_SWEEP;
+		strikingKind = slamKind;
 		try {
 			strikeCells();
 		} finally {
 			strikingUnparryable = false;
+			strikingKind = -1;
 		}
 	}
 
@@ -298,9 +308,81 @@ public class Knight extends Mob {
 
 			Char ch = Actor.findChar( cell );
 			if (ch != null && ch != this && ch.isAlive() && ch.alignment != alignment) {
+				//a hero that tried to parry the sweep (it can't be parried) is thrown
+				boolean triedParry = strikingKind == KIND_SWEEP && ch.buff( Parrying.class ) != null;
 				attack( ch );
+				if (triedParry && ch.isAlive()) {
+					//4 cells to the knight's right, the way the sweep's pixels fly
+					int w = Dungeon.level.width();
+					double fx = slamAim % w - pos % w, fy = slamAim / w - pos / w;
+					pushChar( ch, -fy * SWEEP_BURST_SIDE, fx * SWEEP_BURST_SIDE, 4, 0.4f );
+				}
 			}
 		}
+	}
+
+	//what happens when the hero parries a pattern (see Char.onParried)
+	@Override
+	public void onParried( Char defender ) {
+		if (strikingKind == KIND_SLAM) {
+			//pushed 1 cell back, away from the knight (fast at first, then slower)
+			int w = Dungeon.level.width();
+			pushChar( defender, slamAim % w - pos % w, slamAim / w - pos / w, 1, 0.2f );
+		} else if (strikingKind == KIND_THRUST) {
+			//the knight is stunned for 2 turns
+			Paralysis.prolong( this, Paralysis.class, 2f );
+		}
+	}
+
+	//pushes a char up to 'dist' cells along the direction (dx, dy) (cell coordinates, y down),
+	// stopping before walls, other chars and holes. The push is fast at first, then slows down.
+	private void pushChar( Char ch, double dx, double dy, int dist, float duration ) {
+		if (ch.rooted || ch.properties().contains( Char.Property.IMMOVABLE )) return;
+
+		double len = Math.sqrt( dx * dx + dy * dy );
+		if (len == 0) return;
+		dx /= len;
+		dy /= len;
+
+		int w = Dungeon.level.width();
+		int h = Dungeon.level.height();
+		int tx = Math.max( 0, Math.min( w - 1, (int)Math.round( ch.pos % w + dx * dist ) ) );
+		int ty = Math.max( 0, Math.min( h - 1, (int)Math.round( ch.pos / w + dy * dist ) ) );
+
+		Ballistica trajectory = new Ballistica( ch.pos, tx + ty * w, Ballistica.WONT_STOP );
+		int dest = ch.pos;
+		for (int i = 1; i <= dist && i < trajectory.path.size(); i++) {
+			int cell = trajectory.path.get( i );
+			if (!Dungeon.level.passable[cell] || Dungeon.level.avoid[cell] || Actor.findChar( cell ) != null) {
+				break;
+			}
+			dest = cell;
+		}
+		if (dest == ch.pos) return;
+
+		final int newPos = dest;
+		final int initialPos = ch.pos;
+		final Char pushed = ch;
+		Actor.add( new Pushing( ch, ch.pos, newPos, duration, new Callback() {
+			@Override
+			public void call() {
+				if (initialPos != pushed.pos || Actor.findChar( newPos ) != null) {
+					//something moved it before the push finished, cancel to be safe
+					pushed.sprite.place( pushed.pos );
+					return;
+				}
+				int oldPos = pushed.pos;
+				pushed.pos = newPos;
+				if (Dungeon.level.map[oldPos] == Terrain.OPEN_DOOR) {
+					Door.leave( oldPos );
+				}
+				Dungeon.level.occupyCell( pushed );
+				if (pushed == Dungeon.hero) {
+					Dungeon.observe();
+					GameScene.updateFog();
+				}
+			}
+		} ) );
 	}
 
 	//which way the white pixels fly, depending on the pattern:
