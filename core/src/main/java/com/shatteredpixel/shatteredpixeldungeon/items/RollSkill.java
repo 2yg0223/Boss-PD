@@ -8,6 +8,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RollCooldown;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Rolling;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
@@ -121,13 +123,15 @@ public class RollSkill extends Item {
 			//white smoke trailing in the direction of the roll (same effect as the monk's dash)
 			hero.sprite.emitter().start( Speck.factory( Speck.JET ), 0.01f,
 					Math.round( 4 + 2 * Dungeon.level.trueDistance( hero.pos, landing ) ) );
-			hero.sprite.jump( hero.pos, landing, new Callback() {
+			//same movement as the monk's dash: a flat, fast slide
+			hero.sprite.jump( hero.pos, landing, 0, 0.1f, new Callback() {
 				@Override
 				public void call() {
-					hero.move( landing );
+					if (Dungeon.level.map[hero.pos] == Terrain.OPEN_DOOR) {
+						Door.leave( hero.pos );
+					}
+					hero.pos = landing;
 					Dungeon.level.occupyCell( hero );
-					Dungeon.observe();
-					GameScene.updateFog();
 
 					//attacks miss until the hero's next action
 					Buff.affect( hero, Rolling.class );
