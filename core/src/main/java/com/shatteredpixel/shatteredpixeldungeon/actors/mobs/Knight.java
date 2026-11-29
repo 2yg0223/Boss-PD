@@ -101,7 +101,15 @@ public class Knight extends Mob {
 	 * turn 4: recovery (does nothing)
 	 * turn 5: recovery (does nothing)
 	 * turn 6: chasing again
+	 *
+	 * Pattern 3: thrust. Same line as the slam, but without the waiting and the recovery:
+	 * turn 1: warning (direction locked), turn 2: strike. There is no recovery, so the next
+	 * pattern starts right after it (never another thrust in a row).
 	 */
+	private static final int KIND_SLAM = 0;
+	private static final int KIND_SWEEP = 1;
+	private static final int KIND_THRUST = 2;
+
 	private static final int SLAM_RANGE = 4;
 
 	//pattern 2: a 90 degree fan whose centre is one cell behind the knight, radius 5 from that
@@ -118,8 +126,10 @@ public class Knight extends Mob {
 	private int[] slamCells = null;
 	//the cell the knight was facing when the pattern started
 	private int slamAim = -1;
-	//true if the running pattern is the sweep (pattern 2)
-	private boolean sweep = false;
+	//which pattern is running (KIND_...)
+	private int slamKind = KIND_SLAM;
+	//the last pattern that was started was a thrust, so the next one can't be
+	private boolean lastWasThrust = false;
 
 	//the hero (or other enemy) if the knight should start the slam right now, else null
 	private Char slamTarget() {
@@ -140,10 +150,11 @@ public class Knight extends Mob {
 
 	//turn 1
 	private boolean startSlam( Char target ) {
-		boolean useSweep = Random.Int( 2 ) == 0;
+		//pick a pattern, but never a thrust right after a thrust
+		int kind = lastWasThrust ? Random.Int( 2 ) : Random.Int( 3 );
 
 		int[] cells;
-		if (useSweep) {
+		if (kind == KIND_SWEEP) {
 			cells = sweepCells( target.pos );
 		} else {
 			//the line goes toward the target and past it, up to SLAM_RANGE cells or the first wall
@@ -158,12 +169,14 @@ public class Knight extends Mob {
 
 		slamCells = cells;
 		slamAim = target.pos;
-		sweep = useSweep;
+		slamKind = kind;
+		lastWasThrust = kind == KIND_THRUST;
 		slamStep = 1;
 
 		//warning stays up until the strike turn
+		float warning = kind == KIND_THRUST ? TICK : 2 * TICK;
 		for (int cell : slamCells) {
-			GameScene.targetedCell( cell, 2 * TICK );
+			GameScene.targetedCell( cell, warning );
 		}
 		if (sprite != null) {
 			sprite.turnTo( pos, slamAim );
@@ -179,8 +192,16 @@ public class Knight extends Mob {
 	//turns 2-5
 	private boolean slamTurn() {
 		switch (slamStep) {
-			case 1: //turn 2: holding
-				slamStep = 2;
+			case 1:
+				if (slamKind == KIND_THRUST) {
+					//thrust, turn 2: strike, nothing after it
+					slamStrike();
+					slamStep = 0;
+					slamCells = null;
+				} else {
+					//turn 2: holding
+					slamStep = 2;
+				}
 				break;
 			case 2: //turn 3: strike
 				slamStrike();
@@ -290,7 +311,8 @@ public class Knight extends Mob {
 	private static final String SLAM_STEP_KEY = "slam_step";
 	private static final String SLAM_CELLS_KEY = "slam_cells";
 	private static final String SLAM_AIM_KEY = "slam_aim";
-	private static final String SLAM_SWEEP_KEY = "slam_sweep";
+	private static final String SLAM_KIND_KEY = "slam_kind";
+	private static final String LAST_THRUST_KEY = "last_thrust";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -298,7 +320,8 @@ public class Knight extends Mob {
 		bundle.put( INTRO_TURNS_KEY, introTurns );
 		bundle.put( SLAM_STEP_KEY, slamStep );
 		bundle.put( SLAM_AIM_KEY, slamAim );
-		bundle.put( SLAM_SWEEP_KEY, sweep );
+		bundle.put( SLAM_KIND_KEY, slamKind );
+		bundle.put( LAST_THRUST_KEY, lastWasThrust );
 		if (slamCells != null) {
 			bundle.put( SLAM_CELLS_KEY, slamCells );
 		}
@@ -310,7 +333,8 @@ public class Knight extends Mob {
 		introTurns = bundle.getInt( INTRO_TURNS_KEY );
 		slamStep = bundle.getInt( SLAM_STEP_KEY );
 		slamAim = bundle.contains( SLAM_AIM_KEY ) ? bundle.getInt( SLAM_AIM_KEY ) : -1;
-		sweep = bundle.getBoolean( SLAM_SWEEP_KEY );
+		slamKind = bundle.getInt( SLAM_KIND_KEY );
+		lastWasThrust = bundle.getBoolean( LAST_THRUST_KEY );
 		slamCells = bundle.contains( SLAM_CELLS_KEY ) ? bundle.getIntArray( SLAM_CELLS_KEY ) : null;
 		if (slamCells == null || slamCells.length == 0 || slamAim < 0) {
 			slamStep = 0;
