@@ -143,7 +143,8 @@ public enum HeroClass {
 				break;
 		}
 
-		if (SPDSettings.quickslotWaterskin()) {
+		//boss pd: the warrior's quickslots are kept for its skills, so no waterskin there
+		if (this != WARRIOR && SPDSettings.quickslotWaterskin()) {
 			for (int s = 0; s < QuickSlot.SIZE; s++) {
 				if (Dungeon.quickslot.getItem(s) == null) {
 					Dungeon.quickslot.setSlot(s, waterskin);
@@ -179,10 +180,10 @@ public enum HeroClass {
 		//boss pd: skill items (no abilities yet)
 		RollSkill roll = new RollSkill();
 		roll.identify().collect();
-		Dungeon.quickslot.setSlot(1, roll);
+		Dungeon.quickslot.setSlot(0, roll);
 		ParrySkill parry = new ParrySkill();
 		parry.identify().collect();
-		Dungeon.quickslot.setSlot(2, parry);
+		Dungeon.quickslot.setSlot(1, parry);
 
 		if (hero.belongings.armor != null){
 			hero.belongings.armor.affixSeal(new BrokenSeal());
