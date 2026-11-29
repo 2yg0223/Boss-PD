@@ -472,7 +472,8 @@ public class Knight extends Mob {
 
 	@Override
 	public int attackSkill( Char target ) {
-		return 10;
+		//every attack hits: only the hero's roll (evasion) and parry (block) stop it
+		return INFINITE_ACCURACY;
 	}
 
 	@Override
