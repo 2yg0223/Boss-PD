@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RollCooldown;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Rolling;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
@@ -96,10 +97,12 @@ public class RollSkill extends Item {
 			final Hero hero = Dungeon.hero;
 			if (target == hero.pos) return;
 
-			//walk up to DISTANCE cells along the line, stopping before anything in the way
+			//walk up to DISTANCE cells along the line (fewer if the chosen cell is closer),
+			// stopping before anything in the way
 			Ballistica line = new Ballistica( hero.pos, target, Ballistica.WONT_STOP );
+			int maxSteps = Math.min( DISTANCE, Dungeon.level.distance( hero.pos, target ) );
 			int dest = hero.pos;
-			for (int i = 1; i <= DISTANCE && i < line.path.size(); i++) {
+			for (int i = 1; i <= maxSteps && i < line.path.size(); i++) {
 				int cell = line.path.get( i );
 				if (!Dungeon.level.passable[cell] || Dungeon.level.avoid[cell]
 						|| Actor.findChar( cell ) != null) {
@@ -115,6 +118,9 @@ public class RollSkill extends Item {
 
 			final int landing = dest;
 			hero.busy();
+			//white smoke trailing in the direction of the roll (same effect as the monk's dash)
+			hero.sprite.emitter().start( Speck.factory( Speck.JET ), 0.01f,
+					Math.round( 4 + 2 * Dungeon.level.trueDistance( hero.pos, landing ) ) );
 			hero.sprite.jump( hero.pos, landing, new Callback() {
 				@Override
 				public void call() {
