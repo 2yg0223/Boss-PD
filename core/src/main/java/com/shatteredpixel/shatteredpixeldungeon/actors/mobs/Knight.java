@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -8,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.KnightSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
 
@@ -250,8 +252,9 @@ public class Knight extends Mob {
 		for (int cell : slamCells) {
 			Char ch = Actor.findChar( cell );
 			if (ch != null && ch != this && ch.isAlive() && ch.alignment != alignment) {
-				//TEMPORARY effect: the white pixel burst of the paladin's Smite, when it hits
-				if (attack( ch ) && ch.sprite != null) {
+				attack( ch );
+				//TEMPORARY effect: the white pixel burst of the paladin's Smite, even if it missed
+				if (ch.sprite != null) {
 					ch.sprite.burst( 0xFFFFFFFF, 10 );
 				}
 			}
@@ -309,6 +312,12 @@ public class Knight extends Mob {
 		int[] result = new int[cells.size()];
 		for (int i = 0; i < result.length; i++) result[i] = cells.get( i );
 		return result;
+	}
+
+	//the sound of a hit is the one of blunt weapons (mace, hammer)
+	@Override
+	public void hitSound( float pitch ) {
+		Sample.INSTANCE.play( Assets.Sounds.HIT_CRUSH, 1, pitch );
 	}
 
 	@Override
