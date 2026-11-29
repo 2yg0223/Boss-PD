@@ -32,7 +32,7 @@ public class RollSkill extends Item {
 
 	//temporary values
 	private static final int DISTANCE = 2;
-	private static final float COOLDOWN = 3f;
+	private static final float COOLDOWN = 4f; //shows 3, 2, 1 after the roll turn, 0 = ready
 
 	{
 		image = ItemSpriteSheet.SEAL;
