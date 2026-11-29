@@ -32,7 +32,7 @@ public class RollSkill extends Item {
 
 	//temporary values
 	private static final int DISTANCE = 2;
-	private static final float COOLDOWN = 5f;
+	private static final float COOLDOWN = 3f;
 
 	{
 		image = ItemSpriteSheet.SEAL;
@@ -55,8 +55,9 @@ public class RollSkill extends Item {
 		super.execute( hero, action );
 
 		if (action.equals( AC_USE )) {
+			//0 left means the cooldown is over
 			RollCooldown cd = hero.buff( RollCooldown.class );
-			if (cd != null) {
+			if (cd != null && cd.cooldown() > 0) {
 				GLog.w( Messages.get( this, "cooldown", (int)Math.ceil( cd.cooldown() ) ) );
 				return;
 			}
@@ -75,7 +76,8 @@ public class RollSkill extends Item {
 		Hero hero = Dungeon.hero;
 		if (hero != null) {
 			RollCooldown cd = hero.buff( RollCooldown.class );
-			if (cd != null) return Integer.toString( (int)Math.ceil( cd.cooldown() ) );
+			//no 0 is shown: 0 means the cooldown is over
+			if (cd != null && cd.cooldown() > 0) return Integer.toString( (int)Math.ceil( cd.cooldown() ) );
 		}
 		return null;
 	}
@@ -124,7 +126,7 @@ public class RollSkill extends Item {
 			hero.sprite.emitter().start( Speck.factory( Speck.JET ), 0.01f,
 					Math.round( 4 + 2 * Dungeon.level.trueDistance( hero.pos, landing ) ) );
 			//same movement as the monk's dash: a flat, fast slide
-			hero.sprite.jump( hero.pos, landing, 0, 0.1f, new Callback() {
+			hero.sprite.jump( hero.pos, landing, 0, 0.15f, new Callback() {
 				@Override
 				public void call() {
 					if (Dungeon.level.map[hero.pos] == Terrain.OPEN_DOOR) {
