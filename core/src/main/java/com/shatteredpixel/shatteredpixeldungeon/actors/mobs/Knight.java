@@ -110,8 +110,8 @@ public class Knight extends Mob {
 		// empty until Char.act() runs, and chooseEnemy() needs it, so set it up first
 		if (fieldOfView == null || fieldOfView.length != Dungeon.level.length()) {
 			fieldOfView = new boolean[Dungeon.level.length()];
-			Dungeon.level.updateFieldOfView( this, fieldOfView );
 		}
+		Dungeon.level.updateFieldOfView( this, fieldOfView );
 
 		Char target = chooseEnemy();
 		if (target == null || !target.isAlive() || target.invisible > 0) return null;
