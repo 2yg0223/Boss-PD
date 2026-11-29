@@ -107,6 +107,8 @@ public class Knight extends Mob {
 	//pattern 2: a 90 degree fan whose centre is one cell behind the knight, radius 5 from that
 	// centre. That way the cells to its left, right and front are hit (4 cells straight ahead).
 	private static final float SWEEP_RADIUS = 5f;
+	//a cell counts as inside the radius if its centre is within 0.5 cell of it
+	private static final float SWEEP_REACH = SWEEP_RADIUS + 0.5f;
 	private static final float SWEEP_BACK = 1f;
 	private static final float SWEEP_COS = 0.70710678f; //cos(45), half of 90 degrees
 
@@ -226,7 +228,7 @@ public class Knight extends Mob {
 		double cy = py - dy * SWEEP_BACK;
 
 		ArrayList<Integer> cells = new ArrayList<>();
-		int r = (int)Math.ceil( SWEEP_RADIUS ) + 1;
+		int r = (int)Math.ceil( SWEEP_REACH ) + 1;
 		for (int oy = -r; oy <= r; oy++) {
 			for (int ox = -r; ox <= r; ox++) {
 				int x = px + ox, y = py + oy;
@@ -242,7 +244,7 @@ public class Knight extends Mob {
 
 				double vx = x - cx, vy = y - cy;
 				double dist = Math.sqrt( vx * vx + vy * vy );
-				boolean inFan = dist <= SWEEP_RADIUS + 1e-6
+				boolean inFan = dist <= SWEEP_REACH + 1e-6
 						&& vx * dx + vy * dy >= dist * SWEEP_COS - 1e-6;
 
 				if (!beside && !inFan) continue;
