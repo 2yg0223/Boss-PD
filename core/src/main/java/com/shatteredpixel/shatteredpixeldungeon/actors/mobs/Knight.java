@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -250,13 +251,15 @@ public class Knight extends Mob {
 			sprite.zap( slamAim );
 		}
 		for (int cell : slamCells) {
+			//TEMPORARY effect: the white pixel burst of the paladin's Smite on every cell of the
+			// attack, whether or not something is on it
+			if (Dungeon.level.heroFOV[cell]) {
+				Splash.at( cell, 0xFFFFFFFF, 10 );
+			}
+
 			Char ch = Actor.findChar( cell );
 			if (ch != null && ch != this && ch.isAlive() && ch.alignment != alignment) {
 				attack( ch );
-				//TEMPORARY effect: the white pixel burst of the paladin's Smite, even if it missed
-				if (ch.sprite != null) {
-					ch.sprite.burst( 0xFFFFFFFF, 10 );
-				}
 			}
 		}
 	}
