@@ -37,6 +37,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Berserk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Parrying;
+import com.shatteredpixel.shatteredpixeldungeon.items.ParrySkill;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Rolling;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Burning;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
@@ -384,6 +386,16 @@ public abstract class Char extends Actor {
 				Sample.INSTANCE.play(Assets.Sounds.HIT_PARRY, 1f, Random.Float(0.96f, 1.05f));
 			}
 
+			return false;
+
+		} else if (enemy.buff(Parrying.class) != null) {
+
+			//boss pd: parried. Only blocks the attack, the parry is used up
+			enemy.buff(Parrying.class).detach();
+			if (visibleFight) {
+				enemy.sprite.showStatus( CharSprite.POSITIVE, Messages.get(ParrySkill.class, "parried") );
+				Sample.INSTANCE.play(Assets.Sounds.HIT_PARRY, 1f, Random.Float(0.96f, 1.05f));
+			}
 			return false;
 
 		} else if (hit( this, enemy, accMulti, false )) {

@@ -41,6 +41,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Berserk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ParryCooldown;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Parrying;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RollCooldown;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Rolling;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
@@ -851,7 +853,8 @@ public class Hero extends Char {
 
 		//boss pd: the roll's dodge ends when the hero acts again
 		Buff.detach(this, Rolling.class);
-		if (buff(RollCooldown.class) != null) Item.updateQuickslot();
+		Buff.detach(this, Parrying.class);
+		if (buff(RollCooldown.class) != null || buff(ParryCooldown.class) != null) Item.updateQuickslot();
 
 		if (buff(Endure.EndureTracker.class) != null){
 			buff(Endure.EndureTracker.class).endEnduring();
