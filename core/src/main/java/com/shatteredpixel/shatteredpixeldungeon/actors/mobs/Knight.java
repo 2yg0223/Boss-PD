@@ -106,6 +106,13 @@ public class Knight extends Mob {
 
 	//the hero (or other enemy) if the knight should start the slam right now, else null
 	private Char slamTarget() {
+		//after loading a saved game (or coming back to the floor) the field of view is still
+		// empty until Char.act() runs, and chooseEnemy() needs it, so set it up first
+		if (fieldOfView == null || fieldOfView.length != Dungeon.level.length()) {
+			fieldOfView = new boolean[Dungeon.level.length()];
+			Dungeon.level.updateFieldOfView( this, fieldOfView );
+		}
+
 		Char target = chooseEnemy();
 		if (target == null || !target.isAlive() || target.invisible > 0) return null;
 		if (Dungeon.level.distance( pos, target.pos ) > SLAM_RANGE) return null;
