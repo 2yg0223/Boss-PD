@@ -41,6 +41,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Berserk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ParryCooldown;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Parrying;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RollCooldown;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Rolling;
@@ -94,6 +95,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap.Type;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.ParrySkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.KindOfWeapon;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
@@ -852,8 +854,14 @@ public class Hero extends Char {
 
 		//boss pd: the roll's dodge ends when the hero acts again
 		Buff.detach(this, Rolling.class);
-		Buff.detach(this, Parrying.class);
-		if (buff(RollCooldown.class) != null) Item.updateQuickslot();
+		//a parry that blocked nothing is used up here and starts its cooldown
+		//(a parry that blocked an attack was already removed in Char.attack)
+		if (buff(Parrying.class) != null) {
+			Buff.detach(this, Parrying.class);
+			Buff.affect(this, ParryCooldown.class, ParrySkill.COOLDOWN);
+			Item.updateQuickslot();
+		}
+		if (buff(RollCooldown.class) != null || buff(ParryCooldown.class) != null) Item.updateQuickslot();
 
 		if (buff(Endure.EndureTracker.class) != null){
 			buff(Endure.EndureTracker.class).endEnduring();
