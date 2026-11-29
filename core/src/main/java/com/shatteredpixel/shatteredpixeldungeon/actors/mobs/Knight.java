@@ -250,7 +250,10 @@ public class Knight extends Mob {
 		for (int cell : slamCells) {
 			Char ch = Actor.findChar( cell );
 			if (ch != null && ch != this && ch.isAlive() && ch.alignment != alignment) {
-				attack( ch );
+				//TEMPORARY effect: the white pixel burst of the paladin's Smite, when it hits
+				if (attack( ch ) && ch.sprite != null) {
+					ch.sprite.burst( 0xFFFFFFFF, 10 );
+				}
 			}
 		}
 	}
