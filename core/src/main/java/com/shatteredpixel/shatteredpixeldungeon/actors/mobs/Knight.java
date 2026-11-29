@@ -9,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.KnightSprite;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
@@ -254,7 +255,7 @@ public class Knight extends Mob {
 			//TEMPORARY effect: the white pixel burst of the paladin's Smite on every cell of the
 			// attack, whether or not something is on it
 			if (Dungeon.level.heroFOV[cell]) {
-				Splash.at( cell, 0xFFFFFFFF, 10 );
+				burstAt( cell );
 			}
 
 			Char ch = Actor.findChar( cell );
@@ -262,6 +263,27 @@ public class Knight extends Mob {
 				attack( ch );
 			}
 		}
+	}
+
+	//which way the white pixels fly, depending on the pattern:
+	// slam: every direction, sweep: to the knight's right side, thrust: toward the target
+	private static final float BURST_CONE = 3.1415926f / 3f; //60 degrees
+	//1 = to the knight's right, -1 = to its left
+	private static final int SWEEP_BURST_SIDE = 1;
+
+	private void burstAt( int cell ) {
+		if (slamKind == KIND_SLAM) {
+			Splash.at( cell, 0xFFFFFFFF, 10 );
+			return;
+		}
+
+		int w = Dungeon.level.width();
+		//cell coordinates have y going down, the same as the screen, like the particles
+		float facing = (float)Math.atan2( slamAim / w - pos / w, slamAim % w - pos % w );
+		float dir = slamKind == KIND_SWEEP
+				? facing + SWEEP_BURST_SIDE * 3.1415926f / 2f
+				: facing;
+		Splash.at( DungeonTilemap.tileCenterToWorld( cell ), dir, BURST_CONE, 0xFFFFFFFF, 10 );
 	}
 
 	//pattern 2: the cells of the fan, locked toward 'aim'
