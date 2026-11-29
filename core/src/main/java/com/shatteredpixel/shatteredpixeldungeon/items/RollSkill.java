@@ -1,19 +1,35 @@
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RollCooldown;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Rolling;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.Callback;
 
 import java.util.ArrayList;
 
 /**
  * Roll skill item (red seal).
- * PLACEHOLDER: the item only exists for now, it has no ability yet.
+ * Moves the hero up to 2 cells toward the chosen cell in 1 turn. Until the hero's next
+ * action every attack against it misses. Has a cooldown.
  */
 public class RollSkill extends Item {
 
 	public static final String AC_USE = "USE";
+
+	//temporary values
+	private static final int DISTANCE = 2;
+	private static final float COOLDOWN = 5f;
 
 	{
 		image = ItemSpriteSheet.SEAL;
@@ -36,9 +52,29 @@ public class RollSkill extends Item {
 		super.execute( hero, action );
 
 		if (action.equals( AC_USE )) {
-			//no ability yet
-			GLog.i( Messages.get( this, "not_ready" ) );
+			RollCooldown cd = hero.buff( RollCooldown.class );
+			if (cd != null) {
+				GLog.w( Messages.get( this, "cooldown", (int)Math.ceil( cd.cooldown() ) ) );
+				return;
+			}
+			if (hero.rooted) {
+				PixelScene.shake( 1, 1f );
+				return;
+			}
+			curUser = hero;
+			curItem = this;
+			GameScene.selectCell( roller );
 		}
+	}
+
+	@Override
+	public String status() {
+		Hero hero = Dungeon.hero;
+		if (hero != null) {
+			RollCooldown cd = hero.buff( RollCooldown.class );
+			if (cd != null) return Integer.toString( (int)Math.ceil( cd.cooldown() ) );
+		}
+		return null;
 	}
 
 	@Override
@@ -50,4 +86,57 @@ public class RollSkill extends Item {
 	public boolean isIdentified() {
 		return true;
 	}
+
+	private static CellSelector.Listener roller = new CellSelector.Listener() {
+
+		@Override
+		public void onSelect( Integer target ) {
+			if (target == null) return;
+
+			final Hero hero = Dungeon.hero;
+			if (target == hero.pos) return;
+
+			//walk up to DISTANCE cells along the line, stopping before anything in the way
+			Ballistica line = new Ballistica( hero.pos, target, Ballistica.WONT_STOP );
+			int dest = hero.pos;
+			for (int i = 1; i <= DISTANCE && i < line.path.size(); i++) {
+				int cell = line.path.get( i );
+				if (!Dungeon.level.passable[cell] || Dungeon.level.avoid[cell]
+						|| Actor.findChar( cell ) != null) {
+					break;
+				}
+				dest = cell;
+			}
+
+			if (dest == hero.pos) {
+				GLog.w( Messages.get( RollSkill.class, "blocked" ) );
+				return;
+			}
+
+			final int landing = dest;
+			hero.busy();
+			hero.sprite.jump( hero.pos, landing, new Callback() {
+				@Override
+				public void call() {
+					hero.move( landing );
+					Dungeon.level.occupyCell( hero );
+					Dungeon.observe();
+					GameScene.updateFog();
+
+					//attacks miss until the hero's next action
+					Buff.affect( hero, Rolling.class );
+					Buff.affect( hero, RollCooldown.class, COOLDOWN );
+					Item.updateQuickslot();
+
+					Invisibility.dispel();
+					hero.spendAndNext( Actor.TICK );
+				}
+			} );
+		}
+
+		@Override
+		public String prompt() {
+			return Messages.get( RollSkill.class, "prompt" );
+		}
+	};
 }
