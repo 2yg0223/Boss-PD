@@ -17,7 +17,6 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
-import com.watabou.utils.Callback;
 
 import java.util.ArrayList;
 
@@ -121,29 +120,28 @@ public class RollSkill extends Item {
 			}
 
 			final int landing = dest;
-			hero.busy();
+
 			//white smoke trailing in the direction of the roll (same effect as the monk's dash)
 			hero.sprite.emitter().start( Speck.factory( Speck.JET ), 0.01f,
 					Math.round( 4 + 2 * Dungeon.level.trueDistance( hero.pos, landing ) ) );
-			//same movement as the monk's dash: a flat, fast slide
-			hero.sprite.jump( hero.pos, landing, 0, 0.2f, new Callback() {
-				@Override
-				public void call() {
-					if (Dungeon.level.map[hero.pos] == Terrain.OPEN_DOOR) {
-						Door.leave( hero.pos );
-					}
-					hero.pos = landing;
-					Dungeon.level.occupyCell( hero );
+			//same movement as the monk's dash: a flat, fast slide. It is only the picture:
+			// the turn is spent right away (below), so the enemies start acting while the
+			// hero is still sliding and the dodge looks real.
+			hero.sprite.jump( hero.pos, landing, 0, 0.2f, null );
 
-					//attacks miss until the hero's next action
-					Buff.affect( hero, Rolling.class );
-					Buff.affect( hero, RollCooldown.class, COOLDOWN );
-					Item.updateQuickslot();
+			if (Dungeon.level.map[hero.pos] == Terrain.OPEN_DOOR) {
+				Door.leave( hero.pos );
+			}
+			hero.pos = landing;
+			Dungeon.level.occupyCell( hero );
 
-					Invisibility.dispel();
-					hero.spendAndNext( Actor.TICK );
-				}
-			} );
+			//attacks miss until the hero's next action
+			Buff.affect( hero, Rolling.class );
+			Buff.affect( hero, RollCooldown.class, COOLDOWN );
+			Item.updateQuickslot();
+
+			Invisibility.dispel();
+			hero.spendAndNext( Actor.TICK );
 		}
 
 		@Override
