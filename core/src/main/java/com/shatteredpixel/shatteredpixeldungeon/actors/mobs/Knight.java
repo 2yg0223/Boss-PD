@@ -80,10 +80,13 @@ public class Knight extends Mob {
 			}
 		}
 
-		//start pattern 1 when the hero is close enough
+		//start a pattern when the hero is close enough. Right after a thrust the next pattern
+		// is started whatever the distance (see startSlam for what changes then)
+		boolean chained = chainNext;
+		chainNext = false;
 		if (state == HUNTING && paralysed <= 0) {
-			Char target = slamTarget();
-			if (target != null && startSlam( target )) {
+			Char target = chained ? chainTarget() : slamTarget();
+			if (target != null && startSlam( target, chained )) {
 				return true;
 			}
 		}
@@ -104,7 +107,9 @@ public class Knight extends Mob {
 	 *
 	 * Pattern 3: thrust. Same line as the slam, but without the waiting and the recovery:
 	 * turn 1: warning (direction locked), turn 2: strike. There is no recovery, so the next
-	 * pattern starts right after it (never another thrust in a row).
+	 * pattern starts right after it (never another thrust in a row), whatever the distance.
+	 * That next pattern (slam or sweep) strikes right after its 1 turn warning (no holding
+	 * turn). Its recovery is the usual 2 turns.
 	 */
 	private static final int KIND_SLAM = 0;
 	private static final int KIND_SWEEP = 1;
@@ -130,9 +135,13 @@ public class Knight extends Mob {
 	private int slamKind = KIND_SLAM;
 	//the last pattern that was started was a thrust, so the next one can't be
 	private boolean lastWasThrust = false;
+	//a thrust just ended: the next pattern starts right away, whatever the distance
+	private boolean chainNext = false;
+	//the running pattern follows a thrust (no holding turn)
+	private boolean slamQuick = false;
 
-	//the hero (or other enemy) if the knight should start the slam right now, else null
-	private Char slamTarget() {
+	//the enemy to aim at, whatever the distance (null if there is none)
+	private Char chainTarget() {
 		//after loading a saved game (or coming back to the floor) the field of view is still
 		// empty until Char.act() runs, and chooseEnemy() needs it, so set it up first
 		if (fieldOfView == null || fieldOfView.length != Dungeon.level.length()) {
@@ -142,14 +151,22 @@ public class Knight extends Mob {
 
 		Char target = chooseEnemy();
 		if (target == null || !target.isAlive() || target.invisible > 0) return null;
+		return target;
+	}
+
+	//the hero (or other enemy) if the knight should start the slam right now, else null
+	private Char slamTarget() {
+		Char target = chainTarget();
+		if (target == null) return null;
 		if (Dungeon.level.distance( pos, target.pos ) > SLAM_RANGE) return null;
 		Ballistica sight = new Ballistica( pos, target.pos, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID );
 		if (sight.collisionPos == null || sight.collisionPos != target.pos) return null;
 		return target;
 	}
 
-	//turn 1
-	private boolean startSlam( Char target ) {
+	//turn 1. 'chained' = it comes right after a thrust: then the strike comes right after the
+	// warning (no holding turn), the recovery after it stays the same
+	private boolean startSlam( Char target, boolean chained ) {
 		//pick a pattern, but never a thrust right after a thrust
 		int kind = lastWasThrust ? Random.Int( 2 ) : Random.Int( 3 );
 
@@ -170,11 +187,12 @@ public class Knight extends Mob {
 		slamCells = cells;
 		slamAim = target.pos;
 		slamKind = kind;
+		slamQuick = chained && kind != KIND_THRUST;
 		lastWasThrust = kind == KIND_THRUST;
 		slamStep = 1;
 
 		//warning stays up until the strike turn
-		float warning = kind == KIND_THRUST ? TICK : 2 * TICK;
+		float warning = (kind == KIND_THRUST || slamQuick) ? TICK : 2 * TICK;
 		for (int cell : slamCells) {
 			GameScene.targetedCell( cell, warning );
 		}
@@ -198,6 +216,12 @@ public class Knight extends Mob {
 					slamStrike();
 					slamStep = 0;
 					slamCells = null;
+					//the next pattern follows right away
+					chainNext = true;
+				} else if (slamQuick) {
+					//right after a thrust: strike without holding, then the usual recovery
+					slamStrike();
+					slamStep = 3;
 				} else {
 					//turn 2: holding
 					slamStep = 2;
@@ -313,6 +337,8 @@ public class Knight extends Mob {
 	private static final String SLAM_AIM_KEY = "slam_aim";
 	private static final String SLAM_KIND_KEY = "slam_kind";
 	private static final String LAST_THRUST_KEY = "last_thrust";
+	private static final String CHAIN_NEXT_KEY = "chain_next";
+	private static final String SLAM_QUICK_KEY = "slam_quick";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -322,6 +348,8 @@ public class Knight extends Mob {
 		bundle.put( SLAM_AIM_KEY, slamAim );
 		bundle.put( SLAM_KIND_KEY, slamKind );
 		bundle.put( LAST_THRUST_KEY, lastWasThrust );
+		bundle.put( CHAIN_NEXT_KEY, chainNext );
+		bundle.put( SLAM_QUICK_KEY, slamQuick );
 		if (slamCells != null) {
 			bundle.put( SLAM_CELLS_KEY, slamCells );
 		}
@@ -335,6 +363,8 @@ public class Knight extends Mob {
 		slamAim = bundle.contains( SLAM_AIM_KEY ) ? bundle.getInt( SLAM_AIM_KEY ) : -1;
 		slamKind = bundle.getInt( SLAM_KIND_KEY );
 		lastWasThrust = bundle.getBoolean( LAST_THRUST_KEY );
+		chainNext = bundle.getBoolean( CHAIN_NEXT_KEY );
+		slamQuick = bundle.getBoolean( SLAM_QUICK_KEY );
 		slamCells = bundle.contains( SLAM_CELLS_KEY ) ? bundle.getIntArray( SLAM_CELLS_KEY ) : null;
 		if (slamCells == null || slamCells.length == 0 || slamAim < 0) {
 			slamStep = 0;
