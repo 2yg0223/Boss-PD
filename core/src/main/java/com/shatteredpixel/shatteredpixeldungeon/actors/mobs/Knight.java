@@ -5,6 +5,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
+import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -197,8 +198,13 @@ public class Knight extends Mob {
 
 		//warning stays up until the strike turn
 		float warning = (kind == KIND_THRUST || slamQuick) ? TICK : 2 * TICK;
+		//yellow warning = can be parried (slam, thrust), red = can't be parried (sweep)
+		int warningColor = kind == KIND_SWEEP ? 0xFF0000 : 0xFFFF00;
 		for (int cell : slamCells) {
-			GameScene.targetedCell( cell, warning );
+			TargetedCell mark = GameScene.targetedCell( cell, warning );
+			if (mark != null) {
+				mark.hardlight( warningColor );
+			}
 		}
 		if (sprite != null) {
 			sprite.turnTo( pos, slamAim );
