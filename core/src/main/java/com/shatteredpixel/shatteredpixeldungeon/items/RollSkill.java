@@ -126,7 +126,7 @@ public class RollSkill extends Item {
 			hero.sprite.emitter().start( Speck.factory( Speck.JET ), 0.01f,
 					Math.round( 4 + 2 * Dungeon.level.trueDistance( hero.pos, landing ) ) );
 			//same movement as the monk's dash: a flat, fast slide
-			hero.sprite.jump( hero.pos, landing, 0, 0.15f, new Callback() {
+			hero.sprite.jump( hero.pos, landing, 0, 0.2f, new Callback() {
 				@Override
 				public void call() {
 					if (Dungeon.level.map[hero.pos] == Terrain.OPEN_DOOR) {
