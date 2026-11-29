@@ -97,7 +97,7 @@ public class Knight extends Mob {
 	 * turn 5: recovery (does nothing)
 	 * turn 6: chasing again
 	 */
-	private static final int SLAM_RANGE = 5;
+	private static final int SLAM_RANGE = 4;
 
 	//0 = not in the pattern, 1-4 = the next turn to play (see slamTurn)
 	private int slamStep = 0;
