@@ -194,7 +194,7 @@ public enum HeroClass {
 			Dungeon.quickslot.setSlot(3, fixed);
 			BossSummonSkill summon = new BossSummonSkill();
 			summon.identify().collect();
-			Dungeon.quickslot.setSlot(2, summon);
+			Dungeon.quickslot.setSlot(5, summon);
 		}
 
 		//only with the "test" seed
