@@ -153,7 +153,9 @@ public class Knight extends Mob {
 	private static final int KIND_SWEEP = 1;
 	private static final int KIND_THRUST = 2;
 
-	private static final int SLAM_RANGE = 2;
+	//how close the target must be for the knight to start an attack (the line itself is SLAM_RANGE long)
+	private static final int SLAM_TRIGGER = 2;
+	private static final int SLAM_RANGE = 4;
 
 	//pattern 2: a 90 degree fan whose centre is one cell behind the knight, radius 5 from that
 	// centre. That way the cells to its left, right and front are hit (4 cells straight ahead).
@@ -201,7 +203,7 @@ public class Knight extends Mob {
 	private Char slamTarget() {
 		Char target = chainTarget();
 		if (target == null) return null;
-		if (Dungeon.level.distance( pos, target.pos ) > SLAM_RANGE) return null;
+		if (Dungeon.level.distance( pos, target.pos ) > SLAM_TRIGGER) return null;
 		Ballistica sight = new Ballistica( pos, target.pos, Ballistica.STOP_TARGET | Ballistica.STOP_SOLID );
 		if (sight.collisionPos == null || sight.collisionPos != target.pos) return null;
 		return target;
@@ -266,6 +268,8 @@ public class Knight extends Mob {
 		}
 		if (sprite != null) {
 			sprite.turnTo( pos, slamAim );
+			//stop the walking animation, so the attack can be told apart from a move
+			sprite.idle();
 		}
 		if (Dungeon.hero != null) {
 			Dungeon.hero.interrupt();
