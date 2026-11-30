@@ -137,6 +137,11 @@ public class Knight extends Mob {
 	 * That next pattern (slam or sweep) strikes right after its 1 turn warning (no holding
 	 * turn). Its recovery is the usual 2 turns.
 	 */
+	//fixed damage of each pattern
+	private static final int SLAM_DAMAGE = 10;
+	private static final int SWEEP_DAMAGE = 15;
+	private static final int THRUST_DAMAGE = 5;
+
 	private static final int KIND_SLAM = 0;
 	private static final int KIND_SWEEP = 1;
 	private static final int KIND_THRUST = 2;
@@ -467,7 +472,13 @@ public class Knight extends Mob {
 
 	@Override
 	public int damageRoll() {
-		return Random.NormalIntRange( 2, 6 );
+		//fixed damage for each pattern (before the hero's defense)
+		switch (strikingKind) {
+			case KIND_SLAM:   return SLAM_DAMAGE;
+			case KIND_SWEEP:  return SWEEP_DAMAGE;
+			case KIND_THRUST: return THRUST_DAMAGE;
+			default:          return Random.NormalIntRange( 2, 6 );
+		}
 	}
 
 	@Override
