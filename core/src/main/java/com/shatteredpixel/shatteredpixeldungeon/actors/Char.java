@@ -51,6 +51,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Daze;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Doom;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Dread;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FireImbue;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FixedDamage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FrostImbue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Fury;
@@ -514,6 +515,13 @@ public abstract class Char extends Actor {
 				//boss pd: armor penetration. The part of the defense that is ignored is not subtracted
 					float defense = dr * (1f - Math.max(0f, Math.min(1f, armorPenetration(enemy))));
 					effectiveDamage = Math.max(Math.round(effectiveDamage - defense), 0);
+
+				//boss pd: TEMPORARY test item, the hero's next melee hit deals a fixed amount of damage
+				if (this instanceof Hero && buff(FixedDamage.class) != null
+						&& !(((Hero) this).belongings.attackingWeapon() instanceof MissileWeapon)) {
+					effectiveDamage = buff(FixedDamage.class).value;
+					buff(FixedDamage.class).detach();
+				}
 
 				if (enemy.buff(Viscosity.ViscosityTracker.class) != null) {
 					effectiveDamage = enemy.buff(Viscosity.ViscosityTracker.class).deferDamage(effectiveDamage);

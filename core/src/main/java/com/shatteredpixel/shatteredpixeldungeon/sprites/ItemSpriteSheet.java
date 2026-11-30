@@ -159,6 +159,7 @@ public class ItemSpriteSheet {
 	public static final int TRINKET_CATA    = MISC_CONSUMABLE +22;
 	//boss pd: blue copy of the seal (red one is SEAL), used by the parry skill item
 	public static final int SEAL_BLUE       = MISC_CONSUMABLE +23;
+	public static final int SEAL_GREEN      = MISC_CONSUMABLE +24;
 
 	static{
 		assignItemRect(ANKH,            10, 16);
@@ -189,6 +190,7 @@ public class ItemSpriteSheet {
 
 		assignItemRect(TRINKET_CATA,    12, 11);
 		assignItemRect(SEAL_BLUE,       13, 13);
+		assignItemRect(SEAL_GREEN,      13, 13);
 	}
 	
 	private static final int BOMBS          =                               xy(1, 6);   //16 slots

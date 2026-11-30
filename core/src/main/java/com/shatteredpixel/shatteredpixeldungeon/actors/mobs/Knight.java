@@ -492,6 +492,20 @@ public class Knight extends Mob {
 		}
 	}
 
+	//boss pd: burst resistance (method 2). Hits of 5+ damage are reduced by a ratio that grows linearly,
+	//from 0% at 4 damage up to 50% at 50 damage, and stays at 50% above that.
+	private static final int RESIST_START = 4, RESIST_FULL = 50;
+	private static final float RESIST_MAX = 0.5f;
+
+	@Override
+	public void damage( int dmg, Object src ) {
+		if (dmg > RESIST_START) {
+			float ratio = Math.min( RESIST_MAX, RESIST_MAX * (dmg - RESIST_START) / (RESIST_FULL - RESIST_START) );
+			dmg = (int)(dmg * (1f - ratio));
+		}
+		super.damage( dmg, src );
+	}
+
 	@Override
 	public int damageRoll() {
 		//fixed damage for each pattern (before the hero's defense)
