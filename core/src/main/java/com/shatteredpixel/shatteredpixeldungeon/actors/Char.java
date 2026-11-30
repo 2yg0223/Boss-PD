@@ -324,6 +324,11 @@ public abstract class Char extends Actor {
 		}
 	}
 
+	//boss pd: the share (0 to 1) of the defender's defense that this attack ignores
+	public float armorPenetration( Char defender ) {
+		return 0f;
+	}
+
 	//boss pd: called on the attacker when the hero's parry blocked its attack
 	public void onParried( Char defender ) {
 	}
@@ -506,7 +511,9 @@ public abstract class Char extends Actor {
 			int effectiveDamage = enemy.defenseProc( this, Math.round(dmg) );
 			//do not trigger on-hit logic if defenseProc returned a negative value
 			if (effectiveDamage >= 0) {
-				effectiveDamage = Math.max(effectiveDamage - dr, 0);
+				//boss pd: armor penetration. The part of the defense that is ignored is not subtracted
+					float defense = dr * (1f - Math.max(0f, Math.min(1f, armorPenetration(enemy))));
+					effectiveDamage = Math.max(Math.round(effectiveDamage - defense), 0);
 
 				if (enemy.buff(Viscosity.ViscosityTracker.class) != null) {
 					effectiveDamage = enemy.buff(Viscosity.ViscosityTracker.class).deferDamage(effectiveDamage);

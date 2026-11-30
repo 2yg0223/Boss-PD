@@ -137,6 +137,13 @@ public class Knight extends Mob {
 	 * That next pattern (slam or sweep) strikes right after its 1 turn warning (no holding
 	 * turn). Its recovery is the usual 2 turns.
 	 */
+	//armor penetration of each pattern (share of the defense that is ignored)
+	private static final float SLAM_PENETRATION = 0.5f;
+	private static final float SWEEP_PENETRATION = 0.7f;
+	//the sweep when the hero tried to parry it
+	private static final float SWEEP_PARRY_PENETRATION = 0.4f;
+	private static final float THRUST_PENETRATION = 1f;
+
 	//fixed damage of each pattern
 	private static final int SLAM_DAMAGE = 10;
 	private static final int SWEEP_DAMAGE = 15;
@@ -468,6 +475,21 @@ public class Knight extends Mob {
 	@Override
 	public void hitSound( float pitch ) {
 		Sample.INSTANCE.play( Assets.Sounds.HIT_CRUSH, 1, pitch );
+	}
+
+	@Override
+	public float armorPenetration( Char defender ) {
+		switch (strikingKind) {
+			case KIND_SLAM:
+				return SLAM_PENETRATION;
+			case KIND_SWEEP:
+				//lower if the hero tried to parry it
+				return defender.buff( Parrying.class ) != null ? SWEEP_PARRY_PENETRATION : SWEEP_PENETRATION;
+			case KIND_THRUST:
+				return THRUST_PENETRATION;
+			default:
+				return 0f;
+		}
 	}
 
 	@Override
