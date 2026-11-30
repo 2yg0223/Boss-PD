@@ -198,7 +198,10 @@ public enum HeroClass {
 		}
 
 		//boss pd: TEMPORARY test armor with a fixed defense of 5-5 (for armor penetration checks)
-		new TestClothArmor().identify().collect();
+		//only with the "test" seed
+		if (Dungeon.isTestSeed()) {
+			new TestClothArmor().identify().collect();
+		}
 
 		if (hero.belongings.armor != null){
 			hero.belongings.armor.affixSeal(new BrokenSeal());
