@@ -52,6 +52,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.RollSkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Waterskin;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
+import com.shatteredpixel.shatteredpixeldungeon.items.armor.TestClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
@@ -184,6 +185,9 @@ public enum HeroClass {
 		ParrySkill parry = new ParrySkill();
 		parry.identify().collect();
 		Dungeon.quickslot.setSlot(1, parry);
+
+		//boss pd: TEMPORARY test armor with a fixed defense of 5-5 (for armor penetration checks)
+		new TestClothArmor().identify().collect();
 
 		if (hero.belongings.armor != null){
 			hero.belongings.armor.affixSeal(new BrokenSeal());
