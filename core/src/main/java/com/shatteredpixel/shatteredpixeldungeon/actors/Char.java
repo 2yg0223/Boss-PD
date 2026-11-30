@@ -870,6 +870,9 @@ public abstract class Char extends Actor {
 		return cachedIncomingDOT;
 	}
 	
+	//boss pd: text added after the damage number (e.g. "!" for bonus damage), set by subclasses around super.damage()
+	protected String damageSuffix = "";
+
 	public void damage( int dmg, Object src ) {
 		
 		if (!isAlive() || dmg < 0) {
@@ -1105,7 +1108,7 @@ public abstract class Char extends Actor {
 			}
 			hitMissIcon = -1;
 
-			sprite.showStatusWithIcon(CharSprite.NEGATIVE, Integer.toString(dmg + shielded), icon);
+			sprite.showStatusWithIcon(CharSprite.NEGATIVE, Integer.toString(dmg + shielded) + damageSuffix, icon);
 		}
 
 		if (HP < 0) HP = 0;

@@ -492,18 +492,30 @@ public class Knight extends Mob {
 		}
 	}
 
-	//boss pd: burst resistance (method 2). Hits of 5+ damage are reduced by a ratio that grows linearly,
+	//boss pd: burst resistance (method 2). Only physical attacks (hits from a character) are affected, since armor
+	//cannot stop magic or damage over time. Hits of 5+ damage are reduced by a ratio that grows linearly,
 	//from 0% at 4 damage up to 50% at 50 damage, and stays at 50% above that.
+	//While paralysed (stunned) the resistance stays, but every physical hit deals 3 extra damage (shown with "!").
 	private static final int RESIST_START = 4, RESIST_FULL = 50;
 	private static final float RESIST_MAX = 0.5f;
+	private static final int STUN_BONUS_DAMAGE = 3;
 
 	@Override
 	public void damage( int dmg, Object src ) {
-		if (dmg > RESIST_START) {
-			float ratio = Math.min( RESIST_MAX, RESIST_MAX * (dmg - RESIST_START) / (RESIST_FULL - RESIST_START) );
-			dmg = (int)(dmg * (1f - ratio));
+		boolean bonus = false;
+		if (src instanceof Char) {
+			if (dmg > RESIST_START) {
+				float ratio = Math.min( RESIST_MAX, RESIST_MAX * (dmg - RESIST_START) / (RESIST_FULL - RESIST_START) );
+				dmg = (int)(dmg * (1f - ratio));
+			}
+			if (buff( Paralysis.class ) != null) {
+				dmg += STUN_BONUS_DAMAGE;
+				bonus = true;
+			}
 		}
+		damageSuffix = bonus ? "!" : "";
 		super.damage( dmg, src );
+		damageSuffix = "";
 	}
 
 	@Override
