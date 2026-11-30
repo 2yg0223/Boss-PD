@@ -47,6 +47,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.En
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.HeroicLeap;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Shockwave;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
+import com.shatteredpixel.shatteredpixeldungeon.items.BossSummonSkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.FixedDamageSkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.ParrySkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.RollSkill;
@@ -191,6 +192,9 @@ public enum HeroClass {
 			FixedDamageSkill fixed = new FixedDamageSkill();
 			fixed.identify().collect();
 			Dungeon.quickslot.setSlot(2, fixed);
+			BossSummonSkill summon = new BossSummonSkill();
+			summon.identify().collect();
+			Dungeon.quickslot.setSlot(3, summon);
 		}
 
 		//boss pd: TEMPORARY test armor with a fixed defense of 5-5 (for armor penetration checks)
