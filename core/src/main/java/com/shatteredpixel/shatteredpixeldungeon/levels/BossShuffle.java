@@ -32,7 +32,8 @@ public class BossShuffle {
 			order[i] = i;
 		}
 
-		if (SHUFFLE_ORDER) {
+		//the "test" seed always keeps the order the bosses were made in
+		if (SHUFFLE_ORDER && !Dungeon.isTestSeed()) {
 			//offset the seed so this doesn't mirror other seed uses
 			Random.pushGenerator( Dungeon.seed + 7 );
 				Random.shuffle( order );

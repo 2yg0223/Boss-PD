@@ -212,6 +212,11 @@ public class Dungeon {
 	public static boolean daily;
 	public static boolean dailyReplay;
 	public static String customSeedText = "";
+
+	//boss pd: the custom seed "test" turns on test tools (e.g. the '피해 고정' item) and keeps the boss order as made
+	public static boolean isTestSeed() {
+		return !daily && customSeedText != null && customSeedText.trim().equalsIgnoreCase( "test" );
+	}
 	public static long seed;
 	public static long lastPlayed;
 

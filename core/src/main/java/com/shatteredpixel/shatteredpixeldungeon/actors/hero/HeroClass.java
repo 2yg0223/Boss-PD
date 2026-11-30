@@ -186,9 +186,12 @@ public enum HeroClass {
 		ParrySkill parry = new ParrySkill();
 		parry.identify().collect();
 		Dungeon.quickslot.setSlot(1, parry);
-		FixedDamageSkill fixed = new FixedDamageSkill();
-		fixed.identify().collect();
-		Dungeon.quickslot.setSlot(2, fixed);
+		//only with the "test" seed
+		if (Dungeon.isTestSeed()) {
+			FixedDamageSkill fixed = new FixedDamageSkill();
+			fixed.identify().collect();
+			Dungeon.quickslot.setSlot(2, fixed);
+		}
 
 		//boss pd: TEMPORARY test armor with a fixed defense of 5-5 (for armor penetration checks)
 		new TestClothArmor().identify().collect();
