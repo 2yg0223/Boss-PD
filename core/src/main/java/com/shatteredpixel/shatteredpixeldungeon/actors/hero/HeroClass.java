@@ -191,10 +191,10 @@ public enum HeroClass {
 		if (Dungeon.isTestSeed()) {
 			FixedDamageSkill fixed = new FixedDamageSkill();
 			fixed.identify().collect();
-			Dungeon.quickslot.setSlot(2, fixed);
+			Dungeon.quickslot.setSlot(3, fixed);
 			BossSummonSkill summon = new BossSummonSkill();
 			summon.identify().collect();
-			Dungeon.quickslot.setSlot(3, summon);
+			Dungeon.quickslot.setSlot(2, summon);
 		}
 
 		//only with the "test" seed
