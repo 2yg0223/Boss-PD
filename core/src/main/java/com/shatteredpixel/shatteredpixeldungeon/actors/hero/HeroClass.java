@@ -49,12 +49,12 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Sh
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.BossSummonSkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.FixedDamageSkill;
+import com.shatteredpixel.shatteredpixeldungeon.items.FixedDefenseSkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.ParrySkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.RollSkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Waterskin;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
-import com.shatteredpixel.shatteredpixeldungeon.items.armor.TestClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
@@ -197,10 +197,11 @@ public enum HeroClass {
 			Dungeon.quickslot.setSlot(3, summon);
 		}
 
-		//boss pd: TEMPORARY test armor with a fixed defense of 5-5 (for armor penetration checks)
 		//only with the "test" seed
 		if (Dungeon.isTestSeed()) {
-			new TestClothArmor().identify().collect();
+			FixedDefenseSkill defense = new FixedDefenseSkill();
+			defense.identify().collect();
+			Dungeon.quickslot.setSlot(4, defense);
 		}
 
 		if (hero.belongings.armor != null){

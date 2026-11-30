@@ -48,6 +48,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Rolling;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Combo;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Drowsy;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FixedDefense;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Foresight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.GreaterHaste;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeroDisguise;
@@ -650,6 +651,9 @@ public class Hero extends Char {
 
 	@Override
 	public int drRoll() {
+		//boss pd: TEMPORARY test item, the defense is fixed to an exact value
+		if (buff(FixedDefense.class) != null) return buff(FixedDefense.class).value;
+
 		int dr = super.drRoll();
 
 		if (belongings.armor() != null) {
