@@ -269,6 +269,9 @@ public class Assets {
 		public static final String ITEMS        = "sprites/items.png";
 		public static final String ITEM_ICONS   = "sprites/item_icons.png";
 
+		//boss pd: temporary Cube image (boss2)
+		public static final String CUBE     = "bosspd/boss/boss2/cube.png";
+
 		public static final String WARRIOR  = "sprites/warrior.png";
 		public static final String MAGE     = "sprites/mage.png";
 		public static final String ROGUE    = "sprites/rogue.png";

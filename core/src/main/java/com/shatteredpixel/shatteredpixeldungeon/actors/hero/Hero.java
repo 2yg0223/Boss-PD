@@ -774,7 +774,8 @@ public class Hero extends Char {
 		}
 
 		//can always attack adjacent enemies
-		if (Dungeon.level.adjacent(pos, enemy.pos)) {
+		//boss pd: next to any cell of a multi-cell body counts as adjacent
+		if (enemy.isAdjacentTo(pos)) {
 			return true;
 		}
 
@@ -1515,7 +1516,8 @@ public class Hero extends Char {
 
 		} else {
 
-			if (fieldOfView[attackTarget.pos] && getCloser( attackTarget.pos )) {
+			//boss pd: walk up to the closest cell of a multi-cell body
+			if (fieldOfView[attackTarget.pos] && getCloser( attackTarget.nearestCellTo( pos ) )) {
 
 				attackTarget = null;
 				return true;

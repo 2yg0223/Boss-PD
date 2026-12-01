@@ -170,6 +170,52 @@ import java.util.LinkedHashSet;
 public abstract class Char extends Actor {
 	
 	public int pos = 0;
+
+	//boss pd: other cells this char covers besides pos (null = only pos). Only multi-cell bosses use this.
+	public int[] bodyCells() {
+		return null;
+	}
+
+	//true if this char covers the cell (hitbox, blocking)
+	public boolean occupies( int cell ) {
+		if (cell == pos) return true;
+		int[] body = bodyCells();
+		if (body != null) {
+			for (int c : body) {
+				if (c == cell) return true;
+			}
+		}
+		return false;
+	}
+
+	//true if a char standing on 'from' is next to any cell of this char
+	public boolean isAdjacentTo( int from ) {
+		if (Dungeon.level.adjacent( from, pos )) return true;
+		int[] body = bodyCells();
+		if (body != null) {
+			for (int c : body) {
+				if (Dungeon.level.adjacent( from, c )) return true;
+			}
+		}
+		return false;
+	}
+
+	//the cell of this char that is closest to 'from' (used to walk up to a multi-cell body)
+	public int nearestCellTo( int from ) {
+		int best = pos;
+		int[] body = bodyCells();
+		if (body != null) {
+			int bestDist = Dungeon.level.distance( from, pos );
+			for (int c : body) {
+				int d = Dungeon.level.distance( from, c );
+				if (d < bestDist) {
+					bestDist = d;
+					best = c;
+				}
+			}
+		}
+		return best;
+	}
 	
 	public CharSprite sprite;
 	

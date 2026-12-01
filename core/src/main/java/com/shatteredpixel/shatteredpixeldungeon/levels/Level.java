@@ -733,7 +733,7 @@ public abstract class Level implements Bundlable {
 
 	public Mob findMob( int pos ){
 		for (Mob mob : mobs){
-			if (mob.pos == pos){
+			if (mob.occupies( pos )){
 				return mob;
 			}
 		}

@@ -3,6 +3,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Cube;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Knight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
@@ -45,6 +46,7 @@ public class BossSummonSkill extends Item {
 	private static String slotName( int slot ) {
 		switch (slot) {
 			case 0:  return Messages.get( Knight.class, "name" );
+			case 1:  return Messages.get( Cube.class, "name" );
 			default: return "---";
 		}
 	}
@@ -52,6 +54,7 @@ public class BossSummonSkill extends Item {
 	private static Mob slotBoss( int slot ) {
 		switch (slot) {
 			case 0:  return new Knight();
+			case 1:  return new Cube();
 			default: return null;
 		}
 	}
@@ -88,6 +91,7 @@ public class BossSummonSkill extends Item {
 			int c = Random.Int( level.length() );
 			if (level.passable[c] && !level.solid[c] && !level.avoid[c] && !level.pit[c]
 					&& Actor.findChar( c ) == null
+					&& (!(boss instanceof Cube) || Cube.canStandAt( level, c ))
 					&& level.distance( c, hero.pos ) >= MIN_DISTANCE) {
 				cell = c;
 				break;

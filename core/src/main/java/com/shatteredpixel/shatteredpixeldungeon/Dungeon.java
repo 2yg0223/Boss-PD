@@ -1076,6 +1076,11 @@ public class Dungeon {
 			for (Char c : Actor.chars()) {
 				if (vis[c.pos]) {
 					passable[c.pos] = false;
+					//boss pd: multi-cell bodies block every cell they cover
+					int[] body = c.bodyCells();
+					if (body != null) {
+						for (int cell : body) passable[cell] = false;
+					}
 				}
 			}
 		}
