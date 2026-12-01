@@ -53,12 +53,12 @@ public class Boss2Level extends BossArenaLevel {
 		//the hollow for the Cube
 		Painter.fill( this, CUBE_X - 1, CUBE_Y - 1, 3, 3, Terrain.EMPTY );
 
-		//the way in is at the bottom middle of the room, the way down in its top left corner
+		//the way in is at the bottom middle of the room, the way down is where the Cube stands
 		int entrance = CUBE_X + (FLOOR_BOTTOM - 1) * W;
 		transitions.add( new LevelTransition( this, entrance, LevelTransition.Type.REGULAR_ENTRANCE ) );
 		map[entrance] = Terrain.ENTRANCE;
 
-		int exit = (FLOOR_LEFT + 3) + (FLOOR_TOP + 1) * W;
+		int exit = CUBE_X + CUBE_Y * W;
 		transitions.add( new LevelTransition( this, exit, LevelTransition.Type.REGULAR_EXIT ) );
 		map[exit] = Terrain.EXIT;
 

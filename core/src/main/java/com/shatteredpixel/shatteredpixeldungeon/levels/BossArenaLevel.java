@@ -9,8 +9,8 @@ import com.watabou.utils.Rect;
 
 /**
  * Shared map of the boss floors (boss1 ~ boss5): Tengu's phase-2 room, an elliptical
- * arena in the middle of a 32x32 map, same shape and position as in PrisonBossLevel.
- * No mobs. Each boss floor is a small subclass that only picks its tiles and colors.
+ * arena (same shape as in PrisonBossLevel) with a 3x5 corridor below it for the way in and a
+ * 3x5 corridor above it for the way down. No mobs. Each boss floor is a small subclass that only picks its tiles and colors.
  *
  * (Levels are re-created by class name when a game is loaded, so they need a
  * no-argument constructor. That's why this isn't one class with parameters.)
@@ -23,10 +23,15 @@ public abstract class BossArenaLevel extends Level {
 	}
 
 	private static final int W = 32;
-	private static final int H = 32;
+	private static final int H = 26;
 
-	//same rect as Tengu's arena in PrisonBossLevel
-	private static final Rect arena = new Rect(3, 1, 18, 16);
+	//the way in and the way down are in corridors 3 wide and 5 long, joined to the arena
+	private static final int CORRIDOR_W = 3;
+	private static final int CORRIDOR_H = 5;
+
+	//same size and shape as Tengu's arena in PrisonBossLevel (15x15), moved down so that the
+	// upper corridor fits above it
+	private static final Rect arena = new Rect(3, 5, 18, 20);
 
 	@Override
 	protected boolean build() {
@@ -48,12 +53,17 @@ public abstract class BossArenaLevel extends Level {
 		}
 		if (yTop == -1) return false;
 
-		//the way in is at the bottom of the room, the way down at the top
-		int entrance = cx + (yBottom - 1) * W;
+		//the corridors: one below the arena (the way in), one above it (the way down)
+		Painter.fill(this, cx - CORRIDOR_W / 2, yBottom + 1, CORRIDOR_W, CORRIDOR_H, Terrain.EMPTY);
+		Painter.fill(this, cx - CORRIDOR_W / 2, yTop - CORRIDOR_H, CORRIDOR_W, CORRIDOR_H, Terrain.EMPTY);
+
+		//the way in: 2nd row from the bottom of the lower corridor, middle column
+		int entrance = cx + (yBottom + CORRIDOR_H - 1) * W;
 		transitions.add(new LevelTransition(this, entrance, LevelTransition.Type.REGULAR_ENTRANCE));
 		map[entrance] = Terrain.ENTRANCE;
 
-		int exit = cx + (yTop + 1) * W;
+		//the way down: the same, turned upside down (2nd row from the top of the upper corridor)
+		int exit = cx + (yTop - CORRIDOR_H + 1) * W;
 		transitions.add(new LevelTransition(this, exit, LevelTransition.Type.REGULAR_EXIT));
 		map[exit] = Terrain.EXIT;
 
