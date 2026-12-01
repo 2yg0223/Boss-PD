@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.MovieClip;
 import com.watabou.noosa.TextureFilm;
+import com.watabou.noosa.tweeners.PosTweener;
 import com.watabou.utils.PointF;
 
 /**
@@ -55,6 +56,18 @@ public class CubeSprite extends MobSprite {
 		super.link( ch );
 		//no shadow under the big square
 		renderShadow = false;
+	}
+
+	//the charge: flies to the new centre cell in 'duration' seconds (the actors wait until it ends)
+	public void dash( int to, float duration ) {
+		if (parent == null) {
+			place( to );
+			return;
+		}
+		motion = new PosTweener( this, worldToCamera( to ), duration );
+		motion.listener = this;
+		parent.add( motion );
+		isMoving = true;
 	}
 
 	//never flipped: the image is used as it is
