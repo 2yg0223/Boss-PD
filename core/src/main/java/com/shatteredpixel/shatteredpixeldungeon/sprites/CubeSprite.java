@@ -11,20 +11,18 @@ import com.watabou.noosa.TextureFilm;
 import com.watabou.utils.PointF;
 
 /**
- * Cube boss sprite. TEMPORARY: one 64x64 image, used as it is (no animation).
- * It covers the 3x3 cells of the body: the image's top-left corner sits on the top-left cell
- * of the body, so the picture lines up with the 9 hitbox cells.
+ * Cube boss sprite. TEMPORARY: one image, used as it is at its own size (no animation, the
+ * empty margin is cropped off the file). It is centred on the middle cell of the 3x3 body.
  */
 public class CubeSprite extends MobSprite {
-
-	private static final int FRAME_SIZE = 64;
 
 	public CubeSprite() {
 		super();
 
 		texture( Assets.Sprites.CUBE );
 
-		TextureFilm frames = new TextureFilm( texture, FRAME_SIZE, FRAME_SIZE );
+		//the whole image is one frame (whatever its size)
+		TextureFilm frames = new TextureFilm( texture, texture.width, texture.height );
 
 		idle = new MovieClip.Animation( 1, true );
 		idle.frames( frames, 0 );
@@ -45,9 +43,10 @@ public class CubeSprite extends MobSprite {
 	public PointF worldToCamera( int cell ) {
 		final int csize = DungeonTilemap.SIZE;
 		int w = Dungeon.level.width();
+		//the image is centred on the middle cell, so it sits in the middle of the 3x3 body
 		return new PointF(
-				PixelScene.align( Camera.main, ((cell % w) - 1) * csize ),
-				PixelScene.align( Camera.main, ((cell / w) - 1) * csize )
+				PixelScene.align( Camera.main, ((cell % w) + 0.5f) * csize - width() * 0.5f ),
+				PixelScene.align( Camera.main, ((cell / w) + 0.5f) * csize - height() * 0.5f )
 		);
 	}
 
