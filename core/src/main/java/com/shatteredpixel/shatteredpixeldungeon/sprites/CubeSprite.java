@@ -58,13 +58,39 @@ public class CubeSprite extends MobSprite {
 		renderShadow = false;
 	}
 
-	//the charge: flies to the new centre cell in 'duration' seconds (the actors wait until it ends)
-	public void dash( int to, float duration ) {
-		if (parent == null) {
+	//TEMPORARY numbers of the charge, in cells per second: it starts slow, speeds up steadily and
+	// stops speeding up at the top speed, which it keeps until the wall. (The top speed is the one
+	// it always had: 0.04 s per cell.)
+	private static final float DASH_START_SPEED = 4f;
+	private static final float DASH_TOP_SPEED = 25f;
+	private static final float DASH_ACCELERATION = 60f;
+
+	//the charge: flies to the new centre cell, 'cells' cells away (the actors wait until it ends)
+	public void dash( int to, final int cells ) {
+		if (parent == null || cells <= 0) {
 			place( to );
 			return;
 		}
-		motion = new PosTweener( this, worldToCamera( to ), duration );
+
+		final float v0 = DASH_START_SPEED, vMax = DASH_TOP_SPEED, a = DASH_ACCELERATION;
+		//the time and the distance of the speeding up part
+		final float accTime = (vMax - v0) / a;
+		final float accDist = v0 * accTime + a * accTime * accTime / 2f;
+		//total time: either it is still speeding up at the wall, or it has a part at top speed
+		final float total = cells <= accDist
+				? ((float)Math.sqrt( v0 * v0 + 2f * a * cells ) - v0) / a
+				: accTime + (cells - accDist) / vMax;
+
+		motion = new PosTweener( this, worldToCamera( to ), total ) {
+			@Override
+			protected void updateValues( float progress ) {
+				float t = progress * total;
+				float dist = t <= accTime
+						? v0 * t + a * t * t / 2f
+						: accDist + vMax * (t - accTime);
+				super.updateValues( Math.max( 0f, Math.min( 1f, dist / cells ) ) );
+			}
+		};
 		motion.listener = this;
 		parent.add( motion );
 		isMoving = true;
