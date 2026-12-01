@@ -8,13 +8,13 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 /**
  * boss2 floor (the Cube). Prison look.
  *
- * A 48x48 square room. The Cube sits in a 3x3 hollow dug into the middle of the top wall: its
+ * A 20x20 square room. The Cube sits in a 3x3 hollow dug into the middle of the top wall: its
  * bottom row is the first row of the wall (right next to the floor), the other two rows are
  * behind it, deeper in the wall. Only the position is like that, nothing is drawn differently.
  *
  *   y 0-1  wall
  *   y 2-4  the hollow (3 wide), the Cube's rows 1-3
- *   y 5-52 the floor (48 rows)
+ *   y 5-24 the floor (20 rows)
  */
 public class Boss2Level extends BossArenaLevel {
 
@@ -23,8 +23,8 @@ public class Boss2Level extends BossArenaLevel {
 		color2 = 0x88924c;
 	}
 
-	//the floor is a 48x48 square
-	private static final int ROOM = 48;
+	//the floor is a 20x20 square
+	private static final int ROOM = 20;
 	//wall around it: more on top, to have room for the Cube's hollow
 	private static final int MARGIN_SIDE = 2;
 	private static final int MARGIN_TOP = 5;
@@ -37,7 +37,7 @@ public class Boss2Level extends BossArenaLevel {
 	private static final int FLOOR_TOP = MARGIN_TOP;
 	private static final int FLOOR_BOTTOM = MARGIN_TOP + ROOM - 1;
 
-	//the middle column of the Cube. The floor is 48 wide, so there is no exact middle: this is
+	//the middle column of the Cube. The floor is 20 wide, so there is no exact middle: this is
 	// 1 cell to the right of it
 	private static final int CUBE_X = FLOOR_LEFT + ROOM / 2;
 	//the Cube's middle row: its bottom row is the wall row right above the floor
