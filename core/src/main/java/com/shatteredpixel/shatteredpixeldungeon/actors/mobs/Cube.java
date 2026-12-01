@@ -37,11 +37,13 @@ import java.util.ArrayList;
  * above it and the log says it woke up. From then on it charges, over and over:
  *
  * - it looks at where the hero stands and picks one of up, down, left, right (see chooseCharge)
- * - the direction is locked and the 3 wide lane it will sweep is shown (red), for WARN_TURNS
- *   turns (the dealtime: the hero can leave the lane)
+ * - the direction is locked and the 3 wide lane it will sweep is shown (red) for a few turns
+ *   (the dealtime: the hero can leave the lane)
  * - it flies along the lane until the wall, hitting whoever is still in it (fixed damage,
  *   ignores armor, cripples)
- * - recovery for RECOVER_TURNS turns, then IDLE_TURNS turns of waiting, then the next charge
+ * - recovery for a few turns, then the next charge right away (no waiting)
+ * The dealtime and the recovery are long at first and get shorter with every charge, down to a
+ * fixed minimum (see WARN_START and the other constants).
  */
 public class Cube extends Mob {
 
@@ -60,10 +62,14 @@ public class Cube extends Mob {
 	}
 
 	//TEMPORARY numbers
-	private static final int WARN_TURNS = 2;      //from the moment the lane is shown to the charge
-	private static final int RECOVER_TURNS = 2;   //after the charge, doing nothing
-	private static final int IDLE_TURNS = 3;      //waiting before the next charge
-	private static final int FIRST_DELAY = 1;     //waiting after waking up, before the first charge
+	//It starts slow and gets faster with every charge, until it reaches the *_MIN values and stays there.
+	// WARN: from the moment the lane is shown to the charge. RECOVER: after the charge, doing nothing.
+	// Each charge takes one turn off both, until the minimum.
+	private static final int WARN_START = 4, WARN_MIN = 2;
+	private static final int RECOVER_START = 4, RECOVER_MIN = 2;
+	//no waiting between recovery and the next charge
+	private static final int IDLE_TURNS = 0;
+	private static final int FIRST_DELAY = 0;     //waiting after waking up, before the first charge
 	private static final int CHARGE_DAMAGE = 15;
 	private static final float CRIPPLE_TURNS = 3f;
 	private static final float DASH_TIME_PER_CELL = 0.04f;
@@ -82,6 +88,16 @@ public class Cube extends Mob {
 	private int dir = -1;
 	private int dashSteps = 0;
 	private int[] lane = null;
+	//how many charges it has done (it gets faster with it)
+	private int charges = 0;
+
+	private int warnTurns() {
+		return Math.max( WARN_MIN, WARN_START - charges );
+	}
+
+	private int recoverTurns() {
+		return Math.max( RECOVER_MIN, RECOVER_START - charges );
+	}
 
 	/* waking up */
 
@@ -134,9 +150,10 @@ public class Cube extends Mob {
 				if (counter > 0) {
 					counter--;
 				} else if (chooseCharge( Dungeon.hero )) {
-					showLane();
+					int warn = warnTurns();
+					showLane( warn );
 					phase = PH_WARN;
-					counter = WARN_TURNS - 1;
+					counter = warn - 1;
 				} else {
 					//no way to fly anywhere, try again next turn
 					counter = 1;
@@ -148,8 +165,9 @@ public class Cube extends Mob {
 					counter--;
 				} else {
 					charge();
+					charges++;
 					phase = PH_RECOVER;
-					counter = RECOVER_TURNS;
+					counter = recoverTurns();
 				}
 				break;
 
@@ -266,8 +284,8 @@ public class Cube extends Mob {
 	}
 
 	//the lane stays marked (yellow) until the charge
-	private void showLane() {
-		float warning = WARN_TURNS * TICK;
+	private void showLane( int warnTurns ) {
+		float warning = warnTurns * TICK;
 		for (int cell : lane) {
 			TargetedCell mark = GameScene.targetedCell( cell, warning );
 			if (mark != null) {
@@ -404,6 +422,7 @@ public class Cube extends Mob {
 	private static final String DIR_KEY = "dir";
 	private static final String STEPS_KEY = "dash_steps";
 	private static final String LANE_KEY = "lane";
+	private static final String CHARGES_KEY = "charges";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
@@ -413,6 +432,7 @@ public class Cube extends Mob {
 		bundle.put( COUNTER_KEY, counter );
 		bundle.put( DIR_KEY, dir );
 		bundle.put( STEPS_KEY, dashSteps );
+		bundle.put( CHARGES_KEY, charges );
 		if (lane != null) {
 			bundle.put( LANE_KEY, lane );
 		}
@@ -426,6 +446,7 @@ public class Cube extends Mob {
 		counter = bundle.getInt( COUNTER_KEY );
 		dir = bundle.contains( DIR_KEY ) ? bundle.getInt( DIR_KEY ) : -1;
 		dashSteps = bundle.getInt( STEPS_KEY );
+		charges = bundle.getInt( CHARGES_KEY );
 		lane = bundle.contains( LANE_KEY ) ? bundle.getIntArray( LANE_KEY ) : null;
 		//a lock that did not survive: start over
 		if (phase == PH_WARN && (lane == null || lane.length == 0 || dir < 0)) {
