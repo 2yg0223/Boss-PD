@@ -37,7 +37,7 @@ import java.util.ArrayList;
  * above it and the log says it woke up. From then on it charges, over and over:
  *
  * - it looks at where the hero stands and picks one of up, down, left, right (see chooseCharge)
- * - the direction is locked and the 3 wide lane it will sweep is shown (yellow), for WARN_TURNS
+ * - the direction is locked and the 3 wide lane it will sweep is shown (red), for WARN_TURNS
  *   turns (the dealtime: the hero can leave the lane)
  * - it flies along the lane until the wall, hitting whoever is still in it (fixed damage,
  *   ignores armor, cripples)
@@ -65,7 +65,7 @@ public class Cube extends Mob {
 	private static final int IDLE_TURNS = 3;      //waiting before the next charge
 	private static final int FIRST_DELAY = 1;     //waiting after waking up, before the first charge
 	private static final int CHARGE_DAMAGE = 15;
-	private static final float CRIPPLE_TURNS = 5f;
+	private static final float CRIPPLE_TURNS = 3f;
 	private static final float DASH_TIME_PER_CELL = 0.04f;
 
 	private static final int UP = 0, DOWN = 1, LEFT = 2, RIGHT = 3;
@@ -271,8 +271,9 @@ public class Cube extends Mob {
 		for (int cell : lane) {
 			TargetedCell mark = GameScene.targetedCell( cell, warning );
 			if (mark != null) {
-				mark.tint = 0xFFFF00;
-				mark.hardlight( 0xFFFF00 );
+				//red = can't be parried
+				mark.tint = 0xFF0000;
+				mark.hardlight( 0xFF0000 );
 			}
 		}
 		if (Dungeon.hero != null) {
@@ -371,6 +372,12 @@ public class Cube extends Mob {
 	}
 
 	/* attack values */
+
+	//the charge can't be parried
+	@Override
+	public boolean canBeParried() {
+		return false;
+	}
 
 	@Override
 	public int damageRoll() {
