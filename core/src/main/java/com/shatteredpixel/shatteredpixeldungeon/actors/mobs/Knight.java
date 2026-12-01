@@ -263,6 +263,7 @@ public class Knight extends Mob {
 		for (int cell : slamCells) {
 			TargetedCell mark = GameScene.targetedCell( cell, warning );
 			if (mark != null) {
+				mark.tint = warningColor;
 				mark.hardlight( warningColor );
 			}
 		}

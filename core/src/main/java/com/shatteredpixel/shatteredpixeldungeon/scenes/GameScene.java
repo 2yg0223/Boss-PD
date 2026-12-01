@@ -351,7 +351,11 @@ public class GameScene extends PixelScene {
 		targetedCells = new Group();
 		add(targetedCells);
 		for (TargetedCell cell : TargetedCell.cells.valueList()){
+			//boss pd: reset() makes the mark red, so put its own color back
+			int tint = cell.tint;
 			cell.reset(cell.pos, cell.time);
+			cell.tint = tint;
+			cell.hardlight(tint);
 			targetedCells.add(cell);
 		}
 

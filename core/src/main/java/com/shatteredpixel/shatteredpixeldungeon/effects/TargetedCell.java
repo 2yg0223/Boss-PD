@@ -37,6 +37,10 @@ public class TargetedCell extends Image implements Bundlable {
 
 	private float alpha;
 
+	//boss pd: the color of the mark (red unless a boss sets another one). It is kept here so that it
+	// survives the scene being rebuilt (leaving the floor, closing the game) and saving
+	public int tint = 0xFF0000;
+
 	public static SparseArray<TargetedCell> cells = new SparseArray<>();
 
 	public void reset( int pos, float time ){
@@ -47,7 +51,8 @@ public class TargetedCell extends Image implements Bundlable {
 		this.pos = pos;
 		point( DungeonTilemap.tileToWorld( pos ) );
 
-		hardlight(0xFF0000);
+		tint = 0xFF0000;
+		hardlight(tint);
 
 		alpha = 1f;
 		this.time = time;
@@ -89,17 +94,20 @@ public class TargetedCell extends Image implements Bundlable {
 	private static final String POS = "pos";
 	private static final String COLOR = "color";
 	private static final String TIME = "time";
+	private static final String TINT = "tint";
 
 	@Override
 	public void storeInBundle(Bundle bundle) {
 		bundle.put(POS, pos);
 		bundle.put(TIME, time);
+		bundle.put(TINT, tint);
 	}
 
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		pos = bundle.getInt(POS);
 		time = bundle.getInt(TIME);
+		tint = bundle.contains(TINT) ? bundle.getInt(TINT) : 0xFF0000;
 	}
 
 }
