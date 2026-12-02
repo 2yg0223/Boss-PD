@@ -46,6 +46,14 @@ public class Pushing extends Actor {
 	//how long the push takes. It starts fast and slows down until it stops
 	private float duration = Effect.DELAY;
 
+	//boss pd: true = the push goes at one steady speed the whole way (no slowing down)
+	private boolean constantSpeed = false;
+
+	public Pushing constantSpeed() {
+		constantSpeed = true;
+		return this;
+	}
+
 	{
 		actPriority = VFX_PRIO+10;
 	}
@@ -120,8 +128,13 @@ public class Pushing extends Actor {
 			point( sprite.worldToCamera( from ) );
 			end = sprite.worldToCamera( to );
 			
-			speed.set( 2 * (end.x - x) / duration, 2 * (end.y - y) / duration );
-			acc.set( -speed.x / duration, -speed.y / duration );
+			if (constantSpeed) {
+				speed.set( (end.x - x) / duration, (end.y - y) / duration );
+				acc.set( 0, 0 );
+			} else {
+				speed.set( 2 * (end.x - x) / duration, 2 * (end.y - y) / duration );
+				acc.set( -speed.x / duration, -speed.y / duration );
+			}
 			
 			delay = 0;
 

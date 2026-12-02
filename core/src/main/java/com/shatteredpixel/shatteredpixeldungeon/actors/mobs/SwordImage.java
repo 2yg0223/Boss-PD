@@ -81,7 +81,7 @@ public class SwordImage extends Mob {
 	}
 
 	//Pushes the char straight away from 'center' (the sword) until a wall, another char or a
-	// hole is in the way. Fast at first, then it slows down.
+	// hole is in the way. It flies at one steady speed.
 	private void blowAway( Char ch, int center ) {
 		if (ch.rooted || ch.properties().contains( Char.Property.IMMOVABLE )) return;
 
@@ -96,6 +96,7 @@ public class SwordImage extends Mob {
 		int x = ch.pos % w;
 		int y = ch.pos / w;
 		int dest = ch.pos;
+		int steps = 0;
 		while (true) {
 			int nx = x + dx;
 			int ny = y + dy;
@@ -108,13 +109,17 @@ public class SwordImage extends Mob {
 			x = nx;
 			y = ny;
 			dest = cell;
+			steps++;
 		}
 		if (dest == ch.pos) return;
+
+		//the same time per cell, so the speed is the same however far it goes
+		float duration = Math.max( 0.15f, steps * 0.03f );
 
 		final int newPos = dest;
 		final int initialPos = ch.pos;
 		final Char pushed = ch;
-		Actor.add( new Pushing( ch, ch.pos, newPos, 0.35f, new Callback() {
+		Actor.add( new Pushing( ch, ch.pos, newPos, duration, new Callback() {
 			@Override
 			public void call() {
 				if (initialPos != pushed.pos || Actor.findChar( newPos ) != null) {
@@ -133,7 +138,7 @@ public class SwordImage extends Mob {
 					GameScene.updateFog();
 				}
 			}
-		} ) );
+		} ).constantSpeed() );
 	}
 
 	@Override
