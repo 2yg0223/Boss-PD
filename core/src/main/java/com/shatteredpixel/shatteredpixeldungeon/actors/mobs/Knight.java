@@ -91,8 +91,10 @@ public class Knight extends Mob {
 				}
 				//orange log lines on the 2nd and 3rd "..." (nothing on the 1st)
 				if (introTurns == 2) {
+					GLog.newLine();
 					GLog.w( Messages.get( this, "chase1" ) );
 				} else if (introTurns == 3) {
+					GLog.newLine();
 					GLog.w( Messages.get( this, "chase2" ) );
 				}
 			} else {
@@ -105,6 +107,7 @@ public class Knight extends Mob {
 					sprite.showStatus( CharSprite.NEGATIVE, "!" );
 				}
 				//red log line, the moment it starts chasing
+				GLog.newLine();
 				GLog.n( Messages.get( this, "chase3" ) );
 				if (!BossHealthBar.isAssigned()) {
 					BossHealthBar.assignBoss( this );
