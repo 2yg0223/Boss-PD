@@ -13,6 +13,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.SwordImageSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.Camera;
 import com.watabou.utils.Callback;
 
 /**
@@ -77,8 +78,15 @@ public class SwordImage extends Mob {
 		//and the hero is blown away from the sword, to the end of the room
 		blowAway( (Char)Dungeon.hero, cell );
 
-		return false;
+		//the hero spends a turn right now, so the flight starts at once. (Without this the hero
+		// just waits for the next command and the flight would only start after it.)
+		Dungeon.hero.spendAndNext( 1f );
+
+		return true;
 	}
+
+	//seconds the flight takes per cell (smaller = faster)
+	private static final float FLY_TIME_PER_CELL = 0.015f;
 
 	//Pushes the char straight away from 'center' (the sword) until a wall, another char or a
 	// hole is in the way. It flies at one steady speed.
@@ -114,7 +122,7 @@ public class SwordImage extends Mob {
 		if (dest == ch.pos) return;
 
 		//the same time per cell, so the speed is the same however far it goes
-		float duration = Math.max( 0.15f, steps * 0.03f );
+		float duration = Math.max( 0.1f, steps * FLY_TIME_PER_CELL );
 
 		final int newPos = dest;
 		final int initialPos = ch.pos;
@@ -125,6 +133,7 @@ public class SwordImage extends Mob {
 				if (initialPos != pushed.pos || Actor.findChar( newPos ) != null) {
 					//something moved it before the push finished, cancel to be safe
 					pushed.sprite.place( pushed.pos );
+					Camera.main.panFollow( pushed.sprite, 20f );
 					return;
 				}
 				int oldPos = pushed.pos;
@@ -137,8 +146,16 @@ public class SwordImage extends Mob {
 					Dungeon.observe();
 					GameScene.updateFog();
 				}
+				//the camera goes back to its normal follow
+				Camera.main.panFollow( pushed.sprite, 20f );
 			}
 		} ).constantSpeed() );
+
+		//while flying, the camera is locked on the hero. The normal follow (20) lags behind at
+		// this speed, so it is set high enough to keep up every frame.
+		if (ch == Dungeon.hero) {
+			Camera.main.panFollow( ch.sprite, 120f );
+		}
 	}
 
 	@Override
