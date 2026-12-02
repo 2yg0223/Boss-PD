@@ -12,11 +12,13 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.KnightSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
@@ -84,6 +86,9 @@ public class Knight extends Mob {
 					// start of the same act, so it would never be seen here)
 					sprite.showStatus( CharSprite.NEGATIVE, "!" );
 				}
+				//red log lines, once, the moment it starts chasing
+				GLog.n( Messages.get( this, "chase1" ) );
+				GLog.n( Messages.get( this, "chase2" ) );
 				if (!BossHealthBar.isAssigned()) {
 					BossHealthBar.assignBoss( this );
 				}
