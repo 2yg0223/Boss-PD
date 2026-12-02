@@ -1,8 +1,8 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
 /**
- * Sword boss sprite. TEMPORARY: it uses the Scimitar item image turned upside down (180
- * degrees), as if it were stuck point-down in the altar.
+ * Sword boss sprite (the real Sword, standing right way up). TEMPORARY: it uses the Scimitar
+ * item image, not turned.
  */
 public class SwordSprite extends MobSprite {
 
@@ -21,9 +21,5 @@ public class SwordSprite extends MobSprite {
 		die = idle.clone();
 
 		play( idle );
-
-		//turn it upside down around its own middle
-		origin.set( width / 2, height / 2 );
-		angle = 180f;
 	}
 }

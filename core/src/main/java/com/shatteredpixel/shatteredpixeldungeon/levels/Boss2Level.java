@@ -1,7 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
-import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Sword;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.SwordImage;
 
 /**
  * boss2 floor: the Sword's room. Prison look. It is the same round (elliptical) room as the
@@ -30,12 +30,12 @@ public class Boss2Level extends BossArenaLevel {
 		return true;
 	}
 
-	//the boss of this floor stands on the altar
+	//the image of the sword stands on the altar; touching it turns it into the boss
 	@Override
 	protected void createMobs() {
-		Sword sword = new Sword();
-		sword.pos = arenaCenterCell();
-		mobs.add( sword );
+		SwordImage image = new SwordImage();
+		image.pos = arenaCenterCell();
+		mobs.add( image );
 	}
 
 	@Override

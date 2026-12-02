@@ -1,34 +1,36 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.sprites.SwordSprite;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.watabou.utils.Bundle;
 
 /**
- * The Sword: boss of the boss2 floor.
- * PLACEHOLDER for now: it only stands on the altar in the middle of the room, upside down,
- * and does nothing. It can't be hurt yet. Name and description are in the messages files.
+ * The Sword: boss of the boss2 floor. It is made when the hero touches the SwordImage on the
+ * altar. PLACEHOLDER for now: the stats below are temporary and it doesn't act yet. Name and
+ * description (temporary) are in the messages files.
  */
 public class Sword extends Mob {
 
 	{
 		spriteClass = SwordSprite.class;
 
-		//no health: the info window shows no health bar (OBJECT). HP can't be 0 (that would
-		// count as dead), so it is the bare minimum and is never shown.
-		HP = HT = 1;
+		HP = HT = 100;
 		EXP = 0;
-		defenseSkill = 0;
+		defenseSkill = 5;
 
-		//stands still, doesn't act
+		//doesn't act yet
 		state = PASSIVE;
 
+		properties.add(Property.BOSS);
 		properties.add(Property.INORGANIC);
-		properties.add(Property.IMMOVABLE);
-		properties.add(Property.OBJECT);
 	}
 
-	//can't be hurt until the fight is made
+	//after loading a game the boss health bar needs to be set again
 	@Override
-	public boolean isInvulnerable( Class effect ) {
-		return true;
+	public void restoreFromBundle( Bundle bundle ) {
+		super.restoreFromBundle( bundle );
+		if (!BossHealthBar.isAssigned()) {
+			BossHealthBar.assignBoss( this );
+		}
 	}
 }
