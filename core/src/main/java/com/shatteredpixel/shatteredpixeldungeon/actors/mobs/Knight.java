@@ -9,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Parrying;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Splash;
 import com.shatteredpixel.shatteredpixeldungeon.effects.TargetedCell;
+import com.shatteredpixel.shatteredpixeldungeon.levels.BossArenaLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
@@ -69,9 +70,20 @@ public class Knight extends Mob {
 		return result;
 	}
 
+	//true once the hero is inside the round room. On any other kind of floor there is no
+	// corridor to wait for, so it counts as inside.
+	private boolean heroInArena() {
+		if (Dungeon.hero == null) return false;
+		if (!(Dungeon.level instanceof BossArenaLevel)) return true;
+		return ((BossArenaLevel)Dungeon.level).inArena( Dungeon.hero.pos );
+	}
+
 	private boolean knightAct() {
 		if (state == PASSIVE) {
-			if (introTurns < INTRO_TURNS) {
+			if (introTurns == 0 && !heroInArena()) {
+				//the hero is still in the corridor: the first "..." comes when it steps into the
+				// round room. Nothing to do until then.
+			} else if (introTurns < INTRO_TURNS) {
 				introTurns++;
 				if (sprite != null) {
 					//yellow "..."

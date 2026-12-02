@@ -85,6 +85,13 @@ public abstract class BossArenaLevel extends Level {
 		return true;
 	}
 
+	//true if the cell is inside the round room itself (not in the corridors above and below it).
+	// The corridors are at the rows right above and below the ellipse, so rows are enough.
+	public boolean inArena( int cell ) {
+		int y = cell / width();
+		return y >= arena.top + 1 && y <= arena.bottom - 2;
+	}
+
 	//the middle of the arena
 	protected int arenaCenterCell() {
 		return (arena.left + arena.width() / 2) + (arena.top + arena.height() / 2) * W;
