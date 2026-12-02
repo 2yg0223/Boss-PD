@@ -12,7 +12,9 @@ public class Sword extends Mob {
 	{
 		spriteClass = SwordSprite.class;
 
-		HP = HT = 100;
+		//no health: the info window shows no health bar (OBJECT). HP can't be 0 (that would
+		// count as dead), so it is the bare minimum and is never shown.
+		HP = HT = 1;
 		EXP = 0;
 		defenseSkill = 0;
 
@@ -21,6 +23,7 @@ public class Sword extends Mob {
 
 		properties.add(Property.INORGANIC);
 		properties.add(Property.IMMOVABLE);
+		properties.add(Property.OBJECT);
 	}
 
 	//can't be hurt until the fight is made
