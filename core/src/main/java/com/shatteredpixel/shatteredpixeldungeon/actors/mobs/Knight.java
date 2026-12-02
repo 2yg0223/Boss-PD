@@ -77,6 +77,12 @@ public class Knight extends Mob {
 					//yellow "..."
 					sprite.showStatus( CharSprite.NEUTRAL, "..." );
 				}
+				//orange log lines on the 2nd and 3rd "..." (nothing on the 1st)
+				if (introTurns == 2) {
+					GLog.w( Messages.get( this, "chase1" ) );
+				} else if (introTurns == 3) {
+					GLog.w( Messages.get( this, "chase2" ) );
+				}
 			} else {
 				//done waiting: go after the hero
 				state = HUNTING;
@@ -86,9 +92,8 @@ public class Knight extends Mob {
 					// start of the same act, so it would never be seen here)
 					sprite.showStatus( CharSprite.NEGATIVE, "!" );
 				}
-				//red log lines, once, the moment it starts chasing
-				GLog.n( Messages.get( this, "chase1" ) );
-				GLog.n( Messages.get( this, "chase2" ) );
+				//red log line, the moment it starts chasing
+				GLog.n( Messages.get( this, "chase3" ) );
 				if (!BossHealthBar.isAssigned()) {
 					BossHealthBar.assignBoss( this );
 				}
