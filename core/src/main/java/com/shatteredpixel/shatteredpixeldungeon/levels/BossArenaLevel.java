@@ -53,20 +53,35 @@ public abstract class BossArenaLevel extends Level {
 		}
 		if (yTop == -1) return false;
 
-		//the corridors: one below the arena (the way in), one above it (the way down)
-		Painter.fill(this, cx - CORRIDOR_W / 2, yBottom + 1, CORRIDOR_W, CORRIDOR_H, Terrain.EMPTY);
-		Painter.fill(this, cx - CORRIDOR_W / 2, yTop - CORRIDOR_H, CORRIDOR_W, CORRIDOR_H, Terrain.EMPTY);
+		int entrance, exit;
+		if (hasCorridors()) {
+			//the corridors: one below the arena (the way in), one above it (the way down)
+			Painter.fill(this, cx - CORRIDOR_W / 2, yBottom + 1, CORRIDOR_W, CORRIDOR_H, Terrain.EMPTY);
+			Painter.fill(this, cx - CORRIDOR_W / 2, yTop - CORRIDOR_H, CORRIDOR_W, CORRIDOR_H, Terrain.EMPTY);
 
-		//the way in: 2nd row from the bottom of the lower corridor, middle column
-		int entrance = cx + (yBottom + CORRIDOR_H - 1) * W;
+			//the way in: 2nd row from the bottom of the lower corridor, middle column
+			entrance = cx + (yBottom + CORRIDOR_H - 1) * W;
+
+			//the way down: the same, turned upside down (2nd row from the top of the upper corridor)
+			exit = cx + (yTop - CORRIDOR_H + 1) * W;
+		} else {
+			//no corridors: the stairs sit in the wall, right against the arena's bottom and top
+			entrance = cx + (yBottom + 1) * W;
+			exit = cx + (yTop - 1) * W;
+		}
+
 		transitions.add(new LevelTransition(this, entrance, LevelTransition.Type.REGULAR_ENTRANCE));
 		map[entrance] = Terrain.ENTRANCE;
 
-		//the way down: the same, turned upside down (2nd row from the top of the upper corridor)
-		int exit = cx + (yTop - CORRIDOR_H + 1) * W;
 		transitions.add(new LevelTransition(this, exit, LevelTransition.Type.REGULAR_EXIT));
 		map[exit] = Terrain.EXIT;
 
+		return true;
+	}
+
+	//false: no corridors above and below the arena, the stairs are in the wall right at its
+	// edge. A floor can override this.
+	protected boolean hasCorridors() {
 		return true;
 	}
 

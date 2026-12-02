@@ -14,6 +14,12 @@ public class Boss2Level extends BossArenaLevel {
 		color2 = 0x88924c;
 	}
 
+	//no corridors above and below the room
+	@Override
+	protected boolean hasCorridors() {
+		return false;
+	}
+
 	@Override
 	protected boolean build() {
 		if (!super.build()) return false;
