@@ -1,7 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
 /**
- * Sword boss sprite. TEMPORARY: it uses the Longsword item image turned upside down (180
+ * Sword boss sprite. TEMPORARY: it uses the Scimitar item image turned upside down (180
  * degrees), as if it were stuck point-down in the altar.
  */
 public class SwordSprite extends MobSprite {
@@ -13,7 +13,7 @@ public class SwordSprite extends MobSprite {
 		texture( com.shatteredpixel.shatteredpixeldungeon.Assets.Sprites.ITEMS );
 
 		idle = new Animation( 1, true );
-		idle.frames( ItemSpriteSheet.film, ItemSpriteSheet.LONGSWORD );
+		idle.frames( ItemSpriteSheet.film, ItemSpriteSheet.SCIMITAR );
 
 		run = idle.clone();
 		attack = idle.clone();
