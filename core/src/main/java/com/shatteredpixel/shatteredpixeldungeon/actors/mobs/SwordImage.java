@@ -1,11 +1,19 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Pushing;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
+import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.SwordImageSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.utils.Callback;
 
 /**
  * The Sword's image: the upside-down sword stuck in the altar of the boss2 floor. It is only
@@ -55,7 +63,77 @@ public class SwordImage extends Mob {
 		GameScene.add( sword );
 		BossHealthBar.assignBoss( sword );
 
+		//the screen shakes
+		PixelScene.shake( 4, 1.2f );
+
+		//the sword speaks (each line on its own log line)
+		GLog.newLine();
+		GLog.n( Messages.get( Sword.class, "line1" ) );
+		GLog.newLine();
+		GLog.n( Messages.get( Sword.class, "line2" ) );
+		GLog.newLine();
+		GLog.n( Messages.get( Sword.class, "line3" ) );
+
+		//and the hero is blown away from the sword, to the end of the room
+		blowAway( (Char)Dungeon.hero, cell );
+
 		return false;
+	}
+
+	//Pushes the char straight away from 'center' (the sword) until a wall, another char or a
+	// hole is in the way. Fast at first, then it slows down.
+	private void blowAway( Char ch, int center ) {
+		if (ch.rooted || ch.properties().contains( Char.Property.IMMOVABLE )) return;
+
+		int w = Dungeon.level.width();
+		int h = Dungeon.level.height();
+
+		//the 8 directions: the hero is next to the sword, so this is the way from it to the hero
+		int dx = Integer.signum( ch.pos % w - center % w );
+		int dy = Integer.signum( ch.pos / w - center / w );
+		if (dx == 0 && dy == 0) return;
+
+		int x = ch.pos % w;
+		int y = ch.pos / w;
+		int dest = ch.pos;
+		while (true) {
+			int nx = x + dx;
+			int ny = y + dy;
+			if (nx < 0 || ny < 0 || nx >= w || ny >= h) break;
+
+			int cell = nx + ny * w;
+			if (!Dungeon.level.passable[cell] || Dungeon.level.avoid[cell] || Actor.findChar( cell ) != null) {
+				break;
+			}
+			x = nx;
+			y = ny;
+			dest = cell;
+		}
+		if (dest == ch.pos) return;
+
+		final int newPos = dest;
+		final int initialPos = ch.pos;
+		final Char pushed = ch;
+		Actor.add( new Pushing( ch, ch.pos, newPos, 0.35f, new Callback() {
+			@Override
+			public void call() {
+				if (initialPos != pushed.pos || Actor.findChar( newPos ) != null) {
+					//something moved it before the push finished, cancel to be safe
+					pushed.sprite.place( pushed.pos );
+					return;
+				}
+				int oldPos = pushed.pos;
+				pushed.pos = newPos;
+				if (Dungeon.level.map[oldPos] == Terrain.OPEN_DOOR) {
+					Door.leave( oldPos );
+				}
+				Dungeon.level.occupyCell( pushed );
+				if (pushed == Dungeon.hero) {
+					Dungeon.observe();
+					GameScene.updateFog();
+				}
+			}
+		} ) );
 	}
 
 	@Override
