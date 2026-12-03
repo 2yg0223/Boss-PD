@@ -271,8 +271,6 @@ public class Knight extends Mob {
 			@Override
 			public void run() {
 				say( CharSprite.NEGATIVE, "say_death1" );
-				GLog.newLine();
-				GLog.n( Messages.get( Knight.this, "death1" ) );
 				later( LINE_GAP, new Runnable() {
 					@Override
 					public void run() {
@@ -282,8 +280,6 @@ public class Knight extends Mob {
 							@Override
 							public void run() {
 								say( CharSprite.WARNING, "say_death2" );
-								GLog.newLine();
-								GLog.w( Messages.get( Knight.this, "death2" ) );
 								later( LINE_GAP, new Runnable() {
 									@Override
 									public void run() {
@@ -293,8 +289,6 @@ public class Knight extends Mob {
 											@Override
 											public void run() {
 												say( CharSprite.WARNING, "say_death3" );
-												GLog.newLine();
-												GLog.w( Messages.get( Knight.this, "death3" ) );
 												later( LINE_GAP + 0.3f, new Runnable() {
 													@Override
 													public void run() {
