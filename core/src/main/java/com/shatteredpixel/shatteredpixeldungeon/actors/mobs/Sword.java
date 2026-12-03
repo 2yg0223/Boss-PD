@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.SwordSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.watabou.utils.Bundle;
@@ -20,8 +21,10 @@ import com.watabou.utils.Random;
  * At full health it deals 5 damage, moves 2 cells per turn and attacks twice per turn. It gets
  * weaker as its health goes down, and is at its weakest (1 damage, 1 cell and 1 attack per 2
  * turns) with 10% health left. Every attack that lands has a 40% chance
- * to make the hero bleed (starting at 3 damage). When the hero parries one of its attacks, the
- * sword is knocked 1 cell back, like a roll.
+ * to make the hero bleed (starting at 3 damage). It takes half of all damage (50% resistance),
+ * and loses 1 health on every attack it makes (a reckless sword). When the hero parries one of
+ * its attacks, it loses 3 more health, is knocked 1 cell back, like a roll, and then rests for
+ * a while (see onParried).
  *
  * Name and description are in the messages files.
  */
@@ -46,6 +49,15 @@ public class Sword extends Mob {
 	private float speedFactor() {
 		return 0.25f + 0.75f * vigor();
 	}
+
+	//It takes this share of every damage it would take (50% damage resistance). Its own
+	// losses below are not damage, so this doesn't touch them.
+	private static final float DAMAGE_TAKEN = 0.5f;
+
+	//Health it loses by itself: on every attack it makes (hit, miss or parried), and when the
+	// hero parries one of its attacks.
+	private static final int ATTACK_HEALTH_COST = 1;
+	private static final int PARRY_HEALTH_COST = 3;
 
 	//each attack that lands: this chance to make the hero bleed, starting at this much damage
 	private static final float BLEED_CHANCE = 0.4f;
@@ -92,6 +104,37 @@ public class Sword extends Mob {
 		return INFINITE_ACCURACY;
 	}
 
+	//50% damage resistance (an odd number is rounded up or down by chance, so it is 50% on average)
+	@Override
+	public void damage( int dmg, Object src ) {
+		float taken = dmg * DAMAGE_TAKEN;
+		int whole = (int)taken;
+		if (Random.Float() < taken - whole) whole++;
+		super.damage( whole, src );
+	}
+
+	//Health lost by itself: not damage, so no resistance, and nothing can block it. It can break
+	// the sword (health 0 = it dies).
+	private void loseHealth( int amount ) {
+		if (amount <= 0 || !isAlive()) return;
+
+		HP = Math.max( 0, HP - amount );
+		if (sprite != null) {
+			sprite.showStatus( CharSprite.NEGATIVE, Integer.toString( amount ) );
+		}
+		if (HP <= 0) {
+			die( this );
+		}
+	}
+
+	//every attack costs the sword health, whether it hits, misses or is parried
+	@Override
+	public boolean attack( Char enemy, float dmgMulti, float dmgBonus, float accMulti ) {
+		boolean hit = super.attack( enemy, dmgMulti, dmgBonus, accMulti );
+		loseHealth( ATTACK_HEALTH_COST );
+		return hit;
+	}
+
 	//an attack that landed: 40% to make the hero bleed, starting at 3 damage
 	@Override
 	public int attackProc( Char enemy, int damage ) {
@@ -110,10 +153,29 @@ public class Sword extends Mob {
 		return damage;
 	}
 
-	//the hero parried an attack: the sword is knocked 1 cell back, away from the hero. Same
-	// movement as the hero's roll: a flat, fast slide, the position changes at once.
+	//the hero parried an attack: the sword loses 3 health, is knocked 1 cell back and then rests
+	// for a while, longer the less health it has
 	@Override
 	public void onParried( Char defender ) {
+		//the parry hurts the sword. If that breaks it, that's all
+		loseHealth( PARRY_HEALTH_COST );
+		if (!isAlive()) return;
+
+		knockBack( defender );
+
+		//then it stays still for a while: the less health, the longer
+		// (more than 60% health: it acts right away, 60% or less: 1 turn, 40% or less: 2 turns,
+		// 20% or less: 3 turns; on top of the time its attack takes anyway)
+		float health = HP / (float)HT;
+		int rest = health <= 0.2f ? 3 : health <= 0.4f ? 2 : health <= 0.6f ? 1 : 0;
+		if (rest > 0) {
+			spend( rest * TICK );
+		}
+	}
+
+	//knocked 1 cell back, away from the hero. Same movement as the hero's roll: a flat, fast
+	// slide, the position changes at once.
+	private void knockBack( Char defender ) {
 		int w = Dungeon.level.width();
 		int dx = Integer.signum( pos % w - defender.pos % w );
 		int dy = Integer.signum( pos / w - defender.pos / w );
