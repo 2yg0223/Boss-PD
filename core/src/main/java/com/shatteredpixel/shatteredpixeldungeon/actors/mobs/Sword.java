@@ -17,17 +17,35 @@ import com.watabou.utils.Random;
  * The Sword (Magic Sword): boss of the boss2 floor. It is made when the hero touches the
  * SwordImage on the altar.
  *
- * Moves 2 cells per turn and attacks twice per turn. Every attack that lands has a 40% chance
+ * At full health it deals 5 damage, moves 2 cells per turn and attacks twice per turn. It gets
+ * weaker as its health goes down, and is at its weakest (1 damage, 1 cell and 1 attack per 2
+ * turns) with 10% health left. Every attack that lands has a 40% chance
  * to make the hero bleed (starting at 3 damage). When the hero parries one of its attacks, the
  * sword is knocked 1 cell back, like a roll.
  *
- * The damage of its attacks is TEMPORARY. Name and description are in the messages files.
+ * Name and description are in the messages files.
  */
 public class Sword extends Mob {
 
-	//temporary attack damage, before the hero's armor
-	private static final int DAMAGE_MIN = 2;
-	private static final int DAMAGE_MAX = 4;
+	//attack damage (before the hero's armor) at full health, and at the lowest
+	private static final int DAMAGE_FULL = 5;
+	private static final int DAMAGE_LOWEST = 1;
+
+	//The less health it has, the weaker it gets: all its stats are at the lowest when it has
+	// this share of its health left (10%), and in between they go down in a straight line.
+	private static final float LOWEST_AT_HEALTH = 0.1f;
+
+	//1 at full health, 0 at 10% health or less
+	private float vigor() {
+		float f = (HP / (float)HT - LOWEST_AT_HEALTH) / (1f - LOWEST_AT_HEALTH);
+		return Math.max( 0f, Math.min( 1f, f ) );
+	}
+
+	//Speed of moving and of attacking compared to full health: 1 at full health (2 cells and
+	// 2 attacks per turn), 1/4 at the lowest (1 cell and 1 attack per 2 turns).
+	private float speedFactor() {
+		return 0.25f + 0.75f * vigor();
+	}
 
 	//each attack that lands: this chance to make the hero bleed, starting at this much damage
 	private static final float BLEED_CHANCE = 0.4f;
@@ -50,15 +68,22 @@ public class Sword extends Mob {
 		properties.add(Property.INORGANIC);
 	}
 
-	//2 attacks per turn
+	//moving: 2 cells per turn at full health, 1 cell per 2 turns at the lowest
 	@Override
-	public float attackDelay() {
-		return super.attackDelay() / 2f;
+	public float speed() {
+		return super.speed() * speedFactor();
 	}
 
+	//attacking: 2 attacks per turn at full health, 1 attack per 2 turns at the lowest
+	@Override
+	public float attackDelay() {
+		return super.attackDelay() / (2f * speedFactor());
+	}
+
+	//5 at full health, 1 at the lowest (always the same number, no range)
 	@Override
 	public int damageRoll() {
-		return Random.NormalIntRange( DAMAGE_MIN, DAMAGE_MAX );
+		return Math.round( DAMAGE_LOWEST + (DAMAGE_FULL - DAMAGE_LOWEST) * vigor() );
 	}
 
 	@Override
