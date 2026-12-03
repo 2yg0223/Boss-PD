@@ -20,7 +20,9 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.KnightSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.watabou.noosa.Camera;
 import com.watabou.noosa.audio.Sample;
+import com.watabou.noosa.tweeners.Delayer;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 import com.watabou.utils.Random;
@@ -50,8 +52,8 @@ public class Knight extends Mob {
 		state = PASSIVE;
 	}
 
-	//how many turns it shows "..." before it starts chasing
-	private static final int INTRO_TURNS = 3;
+	//0 = the opening cutscene has not played yet
+	private static final int INTRO_TURNS = 1;
 	private int introTurns = 0;
 
 	//vibrate on the turn right before the strike: the next time the knight acts it strikes
@@ -65,6 +67,12 @@ public class Knight extends Mob {
 
 	@Override
 	public boolean act() {
+		if (finalePending) {
+			finalePending = false;
+			runFinale();
+			//the death scene ends the turn itself with next()
+			return false;
+		}
 		boolean result = knightAct();
 		updateVibration();
 		return result;
@@ -79,40 +87,11 @@ public class Knight extends Mob {
 	}
 
 	private boolean knightAct() {
-		if (state == PASSIVE) {
-			if (introTurns == 0 && !heroInArena()) {
-				//the hero is still in the corridor: the first "..." comes when it steps into the
-				// round room. Nothing to do until then.
-			} else if (introTurns < INTRO_TURNS) {
-				introTurns++;
-				if (sprite != null) {
-					//yellow "..."
-					sprite.showStatus( CharSprite.NEUTRAL, "..." );
-				}
-				//orange log lines on the 2nd and 3rd "..." (nothing on the 1st)
-				if (introTurns == 2) {
-					GLog.newLine();
-					GLog.w( Messages.get( this, "chase1" ) );
-				} else if (introTurns == 3) {
-					GLog.newLine();
-					GLog.w( Messages.get( this, "chase2" ) );
-				}
-			} else {
-				//done waiting: go after the hero
-				state = HUNTING;
-				target = Dungeon.hero.pos;
-				if (sprite != null) {
-					//red "!" (shown as text: the usual alert icon is cleared again at the
-					// start of the same act, so it would never be seen here)
-					sprite.showStatus( CharSprite.NEGATIVE, "!" );
-				}
-				//red log line, the moment it starts chasing
-				GLog.newLine();
-				GLog.n( Messages.get( this, "chase3" ) );
-				if (!BossHealthBar.isAssigned()) {
-					BossHealthBar.assignBoss( this );
-				}
-			}
+		if (state == PASSIVE && introTurns == 0 && heroInArena()) {
+			//the hero stepped into the round room: the opening cutscene (ends with next())
+			introTurns = INTRO_TURNS;
+			runIntro();
+			return false;
 		}
 
 		//pattern 1 is already running
@@ -143,6 +122,205 @@ public class Knight extends Mob {
 		}
 
 		return super.act();
+	}
+
+	//---- Cutscenes (real time: nothing else acts until they end with next()) ----
+	private static final float LINE_GAP = 1.2f;
+
+	private void later( float time, final Runnable what ) {
+		if (sprite == null || sprite.parent == null) {
+			what.run();
+			return;
+		}
+		sprite.parent.add( new Delayer( time ) {
+			@Override
+			protected void onComplete() {
+				what.run();
+			}
+		} );
+	}
+
+	//text above its head (new texts push the older ones up, like the log)
+	private void say( int color, String key ) {
+		if (sprite != null) {
+			sprite.showStatus( color, Messages.get( this, key ) );
+		}
+	}
+
+	private void viewOn( Char ch ) {
+		if (Camera.main != null && ch != null && ch.sprite != null) {
+			Camera.main.panFollow( ch.sprite, 20f );
+		}
+	}
+
+	//opening: the view goes to the knight at once and the doors lock
+	private void runIntro() {
+		if (Dungeon.level instanceof BossArenaLevel) {
+			((BossArenaLevel)Dungeon.level).lockDoors();
+		}
+		viewOn( this );
+
+		if (sprite != null) sprite.showStatus( CharSprite.NEUTRAL, "..." );
+		later( LINE_GAP, new Runnable() {
+			@Override
+			public void run() {
+				say( CharSprite.WARNING, "say_chase1" );
+				GLog.newLine();
+				GLog.w( Messages.get( Knight.this, "chase1" ) );
+				later( LINE_GAP, new Runnable() {
+					@Override
+					public void run() {
+						say( CharSprite.WARNING, "say_chase2" );
+						GLog.newLine();
+						GLog.w( Messages.get( Knight.this, "chase2" ) );
+						later( LINE_GAP, new Runnable() {
+							@Override
+							public void run() {
+								if (sprite != null) sprite.showStatus( CharSprite.NEGATIVE, "!" );
+								say( CharSprite.NEGATIVE, "say_chase3" );
+								GLog.newLine();
+								GLog.n( Messages.get( Knight.this, "chase3" ) );
+								later( LINE_GAP, new Runnable() {
+									@Override
+									public void run() {
+										//the fight starts
+										state = HUNTING;
+										target = Dungeon.hero.pos;
+										if (!BossHealthBar.isAssigned()) {
+											BossHealthBar.assignBoss( Knight.this );
+										}
+										viewOn( Dungeon.hero );
+										spend( TICK );
+										next();
+									}
+								} );
+							}
+						} );
+					}
+				} );
+			}
+		} );
+	}
+
+	//---- Death scene ----
+	//At health 0 it doesn't die at once. The last hit throws the knight and the hero 1 cell back
+	// each (if one of them can't move, the other goes 2 cells), then it speaks, walks 1 cell
+	// toward the hero twice, and dies.
+	private boolean finalePending = false;
+
+	private boolean canStep( Char ch, int dx, int dy, int steps ) {
+		if (ch.rooted || ch.properties().contains( Char.Property.IMMOVABLE )) return false;
+		int w = Dungeon.level.width();
+		int x = ch.pos % w + dx * steps;
+		int y = ch.pos / w + dy * steps;
+		if (x < 0 || y < 0 || x >= w || y >= Dungeon.level.height()) return false;
+		int cell = x + y * w;
+		return Dungeon.level.passable[cell] && !Dungeon.level.avoid[cell] && Actor.findChar( cell ) == null;
+	}
+
+	private void knockBothBack( Char hero ) {
+		int w = Dungeon.level.width();
+		int dx = Integer.signum( pos % w - hero.pos % w );
+		int dy = Integer.signum( pos / w - hero.pos / w );
+		if (dx == 0 && dy == 0) return;
+
+		boolean knightFree = canStep( this, dx, dy, 1 );
+		boolean heroFree = canStep( hero, -dx, -dy, 1 );
+		int knightDist = knightFree ? (heroFree ? 1 : 2) : 0;
+		int heroDist = heroFree ? (knightFree ? 1 : 2) : 0;
+		if (knightDist > 0) pushToward( this, pos % w + dx * knightDist, pos / w + dy * knightDist, knightDist, 0.2f );
+		if (heroDist > 0) pushToward( hero, hero.pos % w - dx * heroDist, hero.pos / w - dy * heroDist, heroDist, 0.2f );
+	}
+
+	private void beginFinale() {
+		HP = 0;
+		//alive although its health is 0, until the death scene is over
+		deathMarked = true;
+		finalePending = true;
+		slamStep = 0;
+		slamCells = null;
+		if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
+			knockBothBack( Dungeon.hero );
+		}
+	}
+
+	//one cell toward the hero (if there is a free one)
+	private void stepToHero() {
+		Char hero = Dungeon.hero;
+		int best = -1;
+		for (int i : com.watabou.utils.PathFinder.NEIGHBOURS8) {
+			int c = pos + i;
+			if (c < 0 || c >= Dungeon.level.length()) continue;
+			if (!Dungeon.level.passable[c] || Dungeon.level.avoid[c] || Actor.findChar( c ) != null) continue;
+			if (Dungeon.level.distance( c, hero.pos ) >= Dungeon.level.distance( pos, hero.pos )) continue;
+			if (best == -1 || Dungeon.level.distance( c, hero.pos ) < Dungeon.level.distance( best, hero.pos )) {
+				best = c;
+			}
+		}
+		if (best == -1) return;
+		int old = pos;
+		pos = best;
+		if (Dungeon.level.map[old] == Terrain.OPEN_DOOR) Door.leave( old );
+		Dungeon.level.occupyCell( this );
+		if (sprite != null) sprite.move( old, best );
+	}
+
+	private void runFinale() {
+		viewOn( this );
+		later( 0.6f, new Runnable() {
+			@Override
+			public void run() {
+				say( CharSprite.NEGATIVE, "say_death1" );
+				GLog.newLine();
+				GLog.n( Messages.get( Knight.this, "death1" ) );
+				later( LINE_GAP, new Runnable() {
+					@Override
+					public void run() {
+						stepToHero();
+						if (sprite != null) sprite.showStatus( CharSprite.NEUTRAL, "..." );
+						later( LINE_GAP, new Runnable() {
+							@Override
+							public void run() {
+								say( CharSprite.WARNING, "say_death2" );
+								GLog.newLine();
+								GLog.w( Messages.get( Knight.this, "death2" ) );
+								later( LINE_GAP, new Runnable() {
+									@Override
+									public void run() {
+										stepToHero();
+										if (sprite != null) sprite.showStatus( CharSprite.NEUTRAL, "..." );
+										later( LINE_GAP, new Runnable() {
+											@Override
+											public void run() {
+												say( CharSprite.WARNING, "say_death3" );
+												GLog.newLine();
+												GLog.w( Messages.get( Knight.this, "death3" ) );
+												later( LINE_GAP + 0.3f, new Runnable() {
+													@Override
+													public void run() {
+														endFinale();
+													}
+												} );
+											}
+										} );
+									}
+								} );
+							}
+						} );
+					}
+				} );
+			}
+		} );
+	}
+
+	private void endFinale() {
+		deathMarked = false;
+		viewOn( Dungeon.hero );
+		if (Dungeon.level instanceof BossArenaLevel) {
+			((BossArenaLevel)Dungeon.level).unlockDoors();
+		}
+		die( this );
+		next();
 	}
 
 	/* Pattern 1: slam forward  /  Pattern 2: sweep
@@ -413,8 +591,15 @@ public class Knight extends Mob {
 
 		int w = Dungeon.level.width();
 		int h = Dungeon.level.height();
-		int tx = Math.max( 0, Math.min( w - 1, (int)Math.round( ch.pos % w + dx * dist ) ) );
-		int ty = Math.max( 0, Math.min( h - 1, (int)Math.round( ch.pos / w + dy * dist ) ) );
+		pushToward( ch, (int)Math.round( ch.pos % w + dx * dist ), (int)Math.round( ch.pos / w + dy * dist ), dist, duration );
+	}
+
+	//pushes up to 'dist' cells toward cell column tx, row ty (stops before walls, chars, holes)
+	private void pushToward( Char ch, int tx, int ty, int dist, float duration ) {
+		int w = Dungeon.level.width();
+		int h = Dungeon.level.height();
+		tx = Math.max( 0, Math.min( w - 1, tx ) );
+		ty = Math.max( 0, Math.min( h - 1, ty ) );
 
 		Ballistica trajectory = new Ballistica( ch.pos, tx + ty * w, Ballistica.WONT_STOP );
 		int dest = ch.pos;
@@ -567,6 +752,13 @@ public class Knight extends Mob {
 				dmg += STUN_BONUS_DAMAGE;
 				bonus = true;
 			}
+		}
+		//the last hit: the death scene starts instead of dying
+		if (finalePending) return;
+		if (dmg >= HP) {
+			if (sprite != null) sprite.showStatus( CharSprite.NEGATIVE, Integer.toString( HP ) );
+			beginFinale();
+			return;
 		}
 		damageSuffix = bonus ? "!" : "";
 		super.damage( dmg, src );

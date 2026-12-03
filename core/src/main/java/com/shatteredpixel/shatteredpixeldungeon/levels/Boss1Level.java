@@ -11,6 +11,12 @@ public class Boss1Level extends BossArenaLevel {
 		color2 = 0x59994a;
 	}
 
+	//walls with doors between the arena and the corridors
+	@Override
+	protected boolean sealedArena() {
+		return true;
+	}
+
 	//the boss of this floor stands in the middle of the room
 	@Override
 	protected void createMobs() {

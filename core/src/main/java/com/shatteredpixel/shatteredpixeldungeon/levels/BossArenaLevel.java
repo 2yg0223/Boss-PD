@@ -1,10 +1,12 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.utils.Rect;
 
 /**
@@ -59,6 +61,18 @@ public abstract class BossArenaLevel extends Level {
 			Painter.fill(this, cx - CORRIDOR_W / 2, yBottom + 1, CORRIDOR_W, CORRIDOR_H, Terrain.EMPTY);
 			Painter.fill(this, cx - CORRIDOR_W / 2, yTop - CORRIDOR_H, CORRIDOR_W, CORRIDOR_H, Terrain.EMPTY);
 
+			//a wall with a door in the middle between the arena and each corridor
+			if (sealedArena()) {
+				int rowIn = yBottom + 1;
+				int rowOut = yTop - 1;
+				for (int x = cx - CORRIDOR_W / 2; x <= cx + CORRIDOR_W / 2; x++) {
+					map[x + rowIn * W] = Terrain.WALL;
+					map[x + rowOut * W] = Terrain.WALL;
+				}
+				map[cx + rowIn * W] = Terrain.DOOR;
+				map[cx + rowOut * W] = Terrain.DOOR;
+			}
+
 			//the way in: 2nd row from the bottom of the lower corridor, middle column
 			entrance = cx + (yBottom + CORRIDOR_H - 1) * W;
 
@@ -83,6 +97,48 @@ public abstract class BossArenaLevel extends Level {
 	// edge. A floor can override this.
 	protected boolean hasCorridors() {
 		return true;
+	}
+
+	//true: a wall with a door separates the arena from each corridor (the doors get locked
+	// when the fight starts, see lockDoors). A floor can override this.
+	protected boolean sealedArena() {
+		return false;
+	}
+
+	//the two doors of a sealed arena (below and above it), found again from the map
+	private int[] doorCells() {
+		int cx = arena.left + arena.width() / 2;
+		int yTop = -1, yBottom = -1;
+		for (int y = arena.top; y <= arena.bottom; y++) {
+			if (map[cx + y * W] == Terrain.EMPTY) {
+				if (yTop == -1) yTop = y;
+				yBottom = y;
+			}
+		}
+		if (yTop == -1) return new int[0];
+		return new int[]{ cx + (yBottom + 1) * W, cx + (yTop - 1) * W };
+	}
+
+	private void setDoors( int terrain, int from ) {
+		if (!hasCorridors() || !sealedArena()) return;
+		for (int cell : doorCells()) {
+			if (map[cell] != from && !(from == Terrain.DOOR && map[cell] == Terrain.OPEN_DOOR)) continue;
+			//never close a door on somebody
+			if (Actor.findChar( cell ) != null) continue;
+			set( cell, terrain );
+			GameScene.updateMap( cell );
+		}
+		Dungeon.observe();
+	}
+
+	//the fight starts: both doors are locked
+	public void lockDoors() {
+		setDoors( Terrain.LOCKED_DOOR, Terrain.DOOR );
+	}
+
+	//the fight is over: both doors can be used again
+	public void unlockDoors() {
+		setDoors( Terrain.DOOR, Terrain.LOCKED_DOOR );
 	}
 
 	//true if the cell is inside the round room itself (not in the corridors above and below it).
