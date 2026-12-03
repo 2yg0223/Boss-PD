@@ -244,20 +244,17 @@ public class Knight extends Mob {
 		}
 	}
 
-	//one cell toward the hero (if there is a free one)
+	//one cell straight toward the hero (the same line it was thrown back along); nothing if
+	// that cell is not free
 	private void stepToHero() {
 		Char hero = Dungeon.hero;
-		int best = -1;
-		for (int i : com.watabou.utils.PathFinder.NEIGHBOURS8) {
-			int c = pos + i;
-			if (c < 0 || c >= Dungeon.level.length()) continue;
-			if (!Dungeon.level.passable[c] || Dungeon.level.avoid[c] || Actor.findChar( c ) != null) continue;
-			if (Dungeon.level.distance( c, hero.pos ) >= Dungeon.level.distance( pos, hero.pos )) continue;
-			if (best == -1 || Dungeon.level.distance( c, hero.pos ) < Dungeon.level.distance( best, hero.pos )) {
-				best = c;
-			}
-		}
-		if (best == -1) return;
+		int w = Dungeon.level.width();
+		int dx = Integer.signum( hero.pos % w - pos % w );
+		int dy = Integer.signum( hero.pos / w - pos / w );
+		if (dx == 0 && dy == 0) return;
+		int best = pos + dx + dy * w;
+		if (best < 0 || best >= Dungeon.level.length()) return;
+		if (!Dungeon.level.passable[best] || Dungeon.level.avoid[best] || Actor.findChar( best ) != null) return;
 		int old = pos;
 		pos = best;
 		if (Dungeon.level.map[old] == Terrain.OPEN_DOOR) Door.leave( old );
