@@ -18,31 +18,40 @@ public class SwordSprite extends MobSprite {
 		idle.frames( ItemSpriteSheet.film, ItemSpriteSheet.SCIMITAR );
 
 		run = idle.clone();
-		attack = idle.clone();
 		zap = idle.clone();
-		die = idle.clone();
+
+		//attack and die must NOT loop: when they end, the game is told the attack is over.
+		// A short one, so it can attack twice per turn.
+		attack = new Animation( 20, false );
+		attack.frames( ItemSpriteSheet.film, ItemSpriteSheet.SCIMITAR, ItemSpriteSheet.SCIMITAR );
+
+		die = new Animation( 20, false );
+		die.frames( ItemSpriteSheet.film, ItemSpriteSheet.SCIMITAR );
 
 		play( idle );
 	}
 
 	//Floats up and down like the Red Sentry (SentrySprite), at twice its speed.
-	private float baseY = Float.NaN;
-
+	// The Sentry never moves, so it can write the bobbing straight into y. This sword walks, and
+	// the walking writes y too, so here the bobbing is only added while drawing and then taken
+	// off again: y itself is never changed by it.
 	@Override
-	public void place( int cell ) {
-		super.place( cell );
-		baseY = y;
-	}
-
-	@Override
-	public void update() {
-		super.update();
-
-		if (!paused) {
-			if (Float.isNaN( baseY )) baseY = y;
-			float t = Game.timeTotal * 2f;
-			y = baseY + (float)Math.sin( t );
-			shadowOffset = 0.25f - 0.8f * (float)Math.sin( t );
+	public void draw() {
+		if (paused) {
+			super.draw();
+			return;
 		}
+
+		float t = Game.timeTotal * 2f;
+		float bob = (float)Math.sin( t );
+
+		float realY = y;
+		y = realY + bob;
+		//the shadow stays on the ground (the same formula as the Sentry)
+		shadowOffset = 0.25f - 0.8f * bob;
+
+		super.draw();
+
+		y = realY;
 	}
 }
