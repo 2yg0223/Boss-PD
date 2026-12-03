@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.SwordSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.watabou.noosa.Camera;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.tweeners.Delayer;
 import com.watabou.utils.Bundle;
@@ -317,6 +318,11 @@ public class Sword extends Mob {
 		Sample.INSTANCE.play( Assets.Sounds.HIT_PARRY, 1f, Random.Float( 0.96f, 1.05f ) );
 
 		if (last) {
+			//the shaking is over and the view goes back to the hero
+			setTrembling( false );
+			if (Camera.main != null && hero.sprite != null) {
+				Camera.main.panFollow( hero.sprite, 20f );
+			}
 			//it bursts
 			deathMarked = false;
 			die( this );
@@ -329,12 +335,25 @@ public class Sword extends Mob {
 		//when the 5 seconds are over the wait for the last hit is 2 seconds
 		final boolean nextIsLast = t + interval >= FINALE_RAMP_TIME;
 		final float wait = nextIsLast ? FINALE_SLOW_INTERVAL : interval;
+		if (nextIsLast) {
+			//the wait for the last hit: it shakes, and the view stays on it
+			setTrembling( true );
+			if (Camera.main != null && sprite != null) {
+				Camera.main.panFollow( sprite, 20f );
+			}
+		}
 		later( wait, new Runnable() {
 			@Override
 			public void run() {
 				finaleStrike( t + wait, nextIsLast );
 			}
 		} );
+	}
+
+	private void setTrembling( boolean on ) {
+		if (sprite instanceof SwordSprite) {
+			((SwordSprite)sprite).trembling = on;
+		}
 	}
 
 	private static final String FINALE_PENDING = "finale_pending";

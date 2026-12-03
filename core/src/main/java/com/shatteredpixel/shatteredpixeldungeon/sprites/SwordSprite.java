@@ -46,12 +46,22 @@ public class SwordSprite extends MobSprite {
 		float bob = (float)Math.sin( t );
 
 		float realY = y;
+		float realX = x;
 		y = realY + bob;
+		if (trembling) {
+			//shaking hard: jumps a bit to the sides and up and down, every frame
+			x = realX + com.watabou.utils.Random.Float( -1.2f, 1.2f );
+			y += com.watabou.utils.Random.Float( -0.8f, 0.8f );
+		}
 		//the shadow stays on the ground (the same formula as the Sentry)
 		shadowOffset = 0.25f - 0.8f * bob;
 
 		super.draw();
 
 		y = realY;
+		x = realX;
 	}
+
+	//shaking (the finale, before the last hit)
+	public boolean trembling = false;
 }
