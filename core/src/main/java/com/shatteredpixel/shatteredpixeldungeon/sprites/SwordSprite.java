@@ -43,18 +43,23 @@ public class SwordSprite extends MobSprite {
 		}
 
 		float t = Game.timeTotal * 2f;
-		float bob = (float)Math.sin( t );
+		//no floating up and down in the finale
+		float bob = finale ? 0f : (float)Math.sin( t );
 
 		float realY = y;
 		float realX = x;
 		y = realY + bob;
+		float lift = 0f;
 		if (trembling) {
+			//lifted half a cell (8 of 16 pixels) up
+			lift = 8f;
+			y -= lift;
 			//shaking hard: jumps a bit to the sides and up and down, every frame
 			x = realX + com.watabou.utils.Random.Float( -1.2f, 1.2f );
 			y += com.watabou.utils.Random.Float( -0.8f, 0.8f );
 		}
 		//the shadow stays on the ground (the same formula as the Sentry)
-		shadowOffset = 0.25f - 0.8f * bob;
+		shadowOffset = 0.25f - 0.8f * bob + lift;
 
 		super.draw();
 
@@ -64,4 +69,7 @@ public class SwordSprite extends MobSprite {
 
 	//shaking (the finale, before the last hit)
 	public boolean trembling = false;
+
+	//the finale: no floating up and down
+	public boolean finale = false;
 }

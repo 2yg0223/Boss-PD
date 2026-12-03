@@ -271,6 +271,11 @@ public class Sword extends Mob {
 	private void runFinale() {
 		final Char hero = Dungeon.hero;
 
+		//no floating up and down in the finale
+		if (sprite instanceof SwordSprite) {
+			((SwordSprite)sprite).finale = true;
+		}
+
 		//the rush: next to the hero in 0.2 seconds
 		if (!Dungeon.level.adjacent( pos, hero.pos )) {
 			int best = -1;
