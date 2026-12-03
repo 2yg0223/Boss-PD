@@ -5,13 +5,18 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bleeding;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.SwordSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.watabou.noosa.audio.Sample;
+import com.watabou.noosa.tweeners.Delayer;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Callback;
+import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 /**
@@ -110,20 +115,35 @@ public class Sword extends Mob {
 		float taken = dmg * DAMAGE_TAKEN;
 		int whole = (int)taken;
 		if (Random.Float() < taken - whole) whole++;
+
+		//during the finale it can't be hurt any more
+		if (finalePending) return;
+
+		if (whole >= HP) {
+			//this would kill it: the finale starts instead
+			if (sprite != null) {
+				sprite.showStatus( CharSprite.NEGATIVE, Integer.toString( HP ) );
+			}
+			beginFinale();
+			return;
+		}
 		super.damage( whole, src );
 	}
 
-	//Health lost by itself: not damage, so no resistance, and nothing can block it. It can break
-	// the sword (health 0 = it dies).
+	//Health lost by itself: not damage, so no resistance, and nothing can block it. At health 0
+	// the finale starts (see below).
 	private void loseHealth( int amount ) {
-		if (amount <= 0 || !isAlive()) return;
+		if (amount <= 0 || !isAlive() || finalePending) return;
 
-		HP = Math.max( 0, HP - amount );
+		int lost = Math.min( amount, HP );
 		if (sprite != null) {
-			sprite.showStatus( CharSprite.NEGATIVE, Integer.toString( amount ) );
+			sprite.showStatus( CharSprite.NEGATIVE, Integer.toString( lost ) );
 		}
-		if (HP <= 0) {
-			die( this );
+		if (amount >= HP) {
+			//health 0: it doesn't break at once, the finale starts instead
+			beginFinale();
+		} else {
+			HP -= amount;
 		}
 	}
 
@@ -159,7 +179,7 @@ public class Sword extends Mob {
 	public void onParried( Char defender ) {
 		//the parry hurts the sword. If that breaks it, that's all
 		loseHealth( PARRY_HEALTH_COST );
-		if (!isAlive()) return;
+		if (finalePending) return;
 
 		knockBack( defender );
 
@@ -203,10 +223,134 @@ public class Sword extends Mob {
 		Dungeon.level.occupyCell( this );
 	}
 
+	//---- The finale: at health 0 ----
+	//It rushes to the hero in 0.2 seconds and hits again and again: one hit every 0.2 seconds at
+	// first, then slower and slower over 5 seconds until it is 1 hit every 2 seconds. Then it
+	// shakes (nothing to see for now) for 2 seconds, makes one last hit, and bursts. All of these
+	// hits are parried: no damage, no text. The game waits (nothing else acts) until it is over.
+	private static final float FINALE_APPROACH_TIME = 0.2f;
+	private static final float FINALE_FAST_INTERVAL = 0.2f;
+	private static final float FINALE_SLOW_INTERVAL = 2f;
+	private static final float FINALE_RAMP_TIME = 5f;
+
+	//health is 0 but it is still here until the finale starts (on its next turn)
+	private boolean finalePending = false;
+
+	private void beginFinale() {
+		HP = 0;
+		//alive although its health is 0, until the finale is over
+		deathMarked = true;
+		finalePending = true;
+	}
+
+	@Override
+	protected boolean act() {
+		if (finalePending) {
+			finalePending = false;
+			runFinale();
+			//the finale ends the turn itself with next()
+			return false;
+		}
+		return super.act();
+	}
+
+	private void later( float time, final Runnable what ) {
+		if (sprite == null || sprite.parent == null) {
+			what.run();
+			return;
+		}
+		sprite.parent.add( new Delayer( time ) {
+			@Override
+			protected void onComplete() {
+				what.run();
+			}
+		} );
+	}
+
+	private void runFinale() {
+		final Char hero = Dungeon.hero;
+
+		//the rush: next to the hero in 0.2 seconds
+		if (!Dungeon.level.adjacent( pos, hero.pos )) {
+			int best = -1;
+			for (int i : PathFinder.NEIGHBOURS8) {
+				int c = hero.pos + i;
+				if (c < 0 || c >= Dungeon.level.length()) continue;
+				if (!Dungeon.level.passable[c] || Dungeon.level.avoid[c] || Actor.findChar( c ) != null) continue;
+				if (best == -1 || Dungeon.level.distance( pos, c ) < Dungeon.level.distance( pos, best )) {
+					best = c;
+				}
+			}
+			if (best != -1) {
+				if (sprite != null) {
+					sprite.jump( pos, best, 0, FINALE_APPROACH_TIME, null );
+				}
+				if (Dungeon.level.map[pos] == Terrain.OPEN_DOOR) {
+					Door.leave( pos );
+				}
+				pos = best;
+				Dungeon.level.occupyCell( this );
+			}
+		}
+
+		later( FINALE_APPROACH_TIME, new Runnable() {
+			@Override
+			public void run() {
+				finaleStrike( 0f, false );
+			}
+		} );
+	}
+
+	//t: seconds since the first hit. last: this is the last hit
+	private void finaleStrike( final float t, boolean last ) {
+		Char hero = Dungeon.hero;
+
+		//the hit is parried: the swing and the sound, no damage and no text
+		if (sprite != null) {
+			sprite.attack( hero.pos, new Callback() {
+				@Override
+				public void call() {
+					sprite.idle();
+				}
+			} );
+		}
+		Sample.INSTANCE.play( Assets.Sounds.HIT_PARRY, 1f, Random.Float( 0.96f, 1.05f ) );
+
+		if (last) {
+			//it bursts
+			deathMarked = false;
+			die( this );
+			next();
+			return;
+		}
+
+		float interval = FINALE_FAST_INTERVAL
+				+ (FINALE_SLOW_INTERVAL - FINALE_FAST_INTERVAL) * Math.min( 1f, t / FINALE_RAMP_TIME );
+		//when the 5 seconds are over the wait for the last hit is 2 seconds
+		final boolean nextIsLast = t + interval >= FINALE_RAMP_TIME;
+		final float wait = nextIsLast ? FINALE_SLOW_INTERVAL : interval;
+		later( wait, new Runnable() {
+			@Override
+			public void run() {
+				finaleStrike( t + wait, nextIsLast );
+			}
+		} );
+	}
+
+	private static final String FINALE_PENDING = "finale_pending";
+
+	@Override
+	public void storeInBundle( Bundle bundle ) {
+		super.storeInBundle( bundle );
+		bundle.put( FINALE_PENDING, finalePending );
+	}
+
 	//after loading a game the boss health bar needs to be set again
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
+		finalePending = bundle.getBoolean( FINALE_PENDING );
+		if (finalePending) deathMarked = true;
 		if (!BossHealthBar.isAssigned()) {
 			BossHealthBar.assignBoss( this );
 		}
