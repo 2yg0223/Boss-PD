@@ -31,9 +31,14 @@ public class SwordSprite extends MobSprite {
 
 		play( idle );
 
-		//turns around its middle, for the swing
-		origin.set( width / 2, height / 2 );
+		//turns around the end of its handle (the bottom left corner of the picture), for the
+		// swing. The picture may leave its cell while it swings.
+		origin.set( HANDLE_X, height - HANDLE_Y );
 	}
+
+	//the end of the handle, counted in pixels from the picture's left and bottom edges
+	private static final float HANDLE_X = 2f;
+	private static final float HANDLE_Y = 2f;
 
 	//---- Swing ----
 	//An attack swings the sword through 120 degrees: 60 on each side of the line to the target.

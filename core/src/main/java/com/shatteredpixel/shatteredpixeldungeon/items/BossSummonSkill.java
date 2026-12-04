@@ -5,6 +5,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Knight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Sword;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -45,6 +47,7 @@ public class BossSummonSkill extends Item {
 	private static String slotName( int slot ) {
 		switch (slot) {
 			case 0:  return Messages.get( Knight.class, "name" );
+			case 1:  return Messages.get( Sword.class, "name" );
 			default: return "---";
 		}
 	}
@@ -52,6 +55,7 @@ public class BossSummonSkill extends Item {
 	private static Mob slotBoss( int slot ) {
 		switch (slot) {
 			case 0:  return new Knight();
+			case 1:  return new Sword();
 			default: return null;
 		}
 	}
@@ -100,6 +104,10 @@ public class BossSummonSkill extends Item {
 
 		boss.pos = cell;
 		GameScene.add( boss );
+		//the Sword is already awake and hunting: show its health bar right away
+		if (boss instanceof Sword) {
+			BossHealthBar.assignBoss( boss );
+		}
 		GLog.p( Messages.get( this, "summoned" ) );
 	}
 
