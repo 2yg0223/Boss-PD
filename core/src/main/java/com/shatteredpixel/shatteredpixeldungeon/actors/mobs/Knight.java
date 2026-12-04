@@ -304,12 +304,18 @@ public class Knight extends Mob {
 		} );
 	}
 
-	private void endFinale() {
-		deathMarked = false;
-		viewOn( Dungeon.hero );
+	//however it dies, the doors open again
+	@Override
+	public void die( Object src ) {
 		if (Dungeon.level instanceof BossArenaLevel) {
 			((BossArenaLevel)Dungeon.level).unlockDoors();
 		}
+		super.die( src );
+	}
+
+	private void endFinale() {
+		deathMarked = false;
+		viewOn( Dungeon.hero );
 		die( this );
 		next();
 	}
