@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.sprites;
 
 import com.watabou.noosa.Game;
+import com.watabou.utils.Callback;
 
 /**
  * Sword boss sprite (the real Sword, standing right way up). TEMPORARY: it uses the Scimitar
@@ -29,6 +30,81 @@ public class SwordSprite extends MobSprite {
 		die.frames( ItemSpriteSheet.film, ItemSpriteSheet.SCIMITAR );
 
 		play( idle );
+
+		//turns around its middle, for the swing
+		origin.set( width / 2, height / 2 );
+	}
+
+	//---- Swing ----
+	//An attack swings the sword through 120 degrees: 60 on each side of the line to the target.
+	// The attacks take turns: the 1st starts from the sword's left and ends on its right, the
+	// 2nd goes back the other way, and so on. The swing takes as long as the attack itself,
+	// 0.2 seconds per turn of attack delay, so a faster sword swings faster.
+	private static final float SWING_SPAN = 120f;
+	//the direction the blade points in the picture (degrees, 0 = right, clockwise on the screen):
+	// the scimitar's tip points up and to the right
+	private static final float BLADE_REST_ANGLE = -45f;
+	private static final float SWING_SECONDS_PER_TURN = 0.2f;
+
+	private boolean swinging = false;
+	private float swingTime, swingDuration, aimAngle;
+	private boolean nextFromLeft = true;
+	private boolean fromLeft = true;
+
+	//it never flips left and right: the swing turns it toward the target instead
+	@Override
+	public void turnTo( int from, int to ) {
+	}
+
+	@Override
+	public synchronized void attack( int cell, Callback callback ) {
+		if (ch != null) {
+			int w = com.shatteredpixel.shatteredpixeldungeon.Dungeon.level.width();
+			double dx = cell % w - ch.pos % w;
+			double dy = cell / w - ch.pos / w;
+			aimAngle = (float)Math.toDegrees( Math.atan2( dy, dx ) );
+
+			float delay = ch.attackDelay();
+			swingDuration = Math.max( 0.05f, delay * SWING_SECONDS_PER_TURN );
+			//the attack animation (2 frames) lasts as long as the swing
+			attack.delay = swingDuration / 2f;
+
+			fromLeft = nextFromLeft;
+			nextFromLeft = !nextFromLeft;
+			swingTime = 0f;
+			swinging = true;
+		}
+		super.attack( cell, callback );
+	}
+
+	@Override
+	public void update() {
+		super.update();
+		if (swinging) {
+			swingTime += Game.elapsed;
+			float p = Math.min( 1f, swingTime / swingDuration );
+			float half = SWING_SPAN / 2f;
+			//seen from the sword toward the target, its left is the counter-clockwise side
+			float offset = fromLeft ? -half + SWING_SPAN * p : half - SWING_SPAN * p;
+			angle = aimAngle - BLADE_REST_ANGLE + offset;
+		}
+	}
+
+	private void endSwing() {
+		swinging = false;
+		angle = 0f;
+	}
+
+	@Override
+	public synchronized void onComplete( Animation anim ) {
+		if (anim == attack) endSwing();
+		super.onComplete( anim );
+	}
+
+	@Override
+	public void die() {
+		endSwing();
+		super.die();
 	}
 
 	//Floats up and down like the Red Sentry (SentrySprite), at twice its speed.
