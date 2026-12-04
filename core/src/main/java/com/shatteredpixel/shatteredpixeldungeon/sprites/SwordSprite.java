@@ -64,7 +64,8 @@ public class SwordSprite extends MobSprite {
 			double dy = cell / w - ch.pos / w;
 			aimAngle = (float)Math.toDegrees( Math.atan2( dy, dx ) );
 
-			float delay = ch.attackDelay();
+			float delay = ch instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob
+					? ((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob)ch).attackDelay() : 1f;
 			swingDuration = Math.max( 0.05f, delay * SWING_SECONDS_PER_TURN );
 			//the attack animation (2 frames) lasts as long as the swing
 			attack.delay = swingDuration / 2f;
