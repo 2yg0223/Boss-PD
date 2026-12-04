@@ -109,7 +109,9 @@ public abstract class BossArenaLevel extends Level {
 	private int[] doorCells() {
 		int cx = arena.left + arena.width() / 2;
 		int yTop = -1, yBottom = -1;
-		for (int y = arena.top; y <= arena.bottom; y++) {
+		//only the rows of the ellipse itself (the corridor below is floor too, and would be
+		// taken for the arena's bottom)
+		for (int y = arena.top; y <= arena.bottom - 2; y++) {
 			if (map[cx + y * W] == Terrain.EMPTY) {
 				if (yTop == -1) yTop = y;
 				yBottom = y;

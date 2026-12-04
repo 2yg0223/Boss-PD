@@ -259,7 +259,8 @@ public class Knight extends Mob {
 		pos = best;
 		if (Dungeon.level.map[old] == Terrain.OPEN_DOOR) Door.leave( old );
 		Dungeon.level.occupyCell( this );
-		if (sprite != null) sprite.move( old, best );
+		//a flat slide, without the walking animation
+		if (sprite != null) sprite.jump( old, best, 0, 0.3f, null );
 	}
 
 	private void runFinale() {
