@@ -22,11 +22,15 @@ public class SwordImageSprite extends MobSprite {
 
 		play( idle );
 
-		//stuck in the altar: no shadow
-		renderShadow = false;
-
 		//turn it upside down around its own middle
 		origin.set( width / 2, height / 2 );
 		angle = 180f;
+	}
+
+	//stuck in the altar: no shadow (link() switches it on, so it is switched off again after it)
+	@Override
+	public void link( com.shatteredpixel.shatteredpixeldungeon.actors.Char ch ) {
+		super.link( ch );
+		renderShadow = false;
 	}
 }
