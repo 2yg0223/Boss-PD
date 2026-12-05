@@ -23,7 +23,7 @@ import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
 
 /**
- * The Sword (Magic Sword): boss of the boss2 floor. It is made when the hero touches the
+ * The Sword (Demon Sword): boss of the boss2 floor. It is made when the hero touches the
  * SwordImage on the altar.
  *
  * At full health it deals 5 damage, moves 2 cells per turn and attacks twice per turn. It gets
