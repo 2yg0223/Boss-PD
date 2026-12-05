@@ -22,6 +22,9 @@ public class SwordImageSprite extends MobSprite {
 
 		play( idle );
 
+		//stuck in the altar: no shadow
+		renderShadow = false;
+
 		//turn it upside down around its own middle
 		origin.set( width / 2, height / 2 );
 		angle = 180f;
