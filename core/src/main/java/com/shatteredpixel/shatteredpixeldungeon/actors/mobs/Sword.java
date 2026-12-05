@@ -1,5 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -129,6 +131,7 @@ public class Sword extends Mob {
 			return;
 		}
 		super.damage( whole, src );
+		speakStages();
 	}
 
 	//Health lost by itself: not damage, so no resistance, and nothing can block it. At health 0
@@ -145,6 +148,7 @@ public class Sword extends Mob {
 			beginFinale();
 		} else {
 			HP -= amount;
+			speakStages();
 		}
 	}
 
@@ -361,12 +365,41 @@ public class Sword extends Mob {
 		}
 	}
 
+	//---- Lines when its health gets low (orange, in the log, with its name) ----
+	//stage 1 = 60% or less, 2 = 40% or less, 3 = 20% or less. Each is said once.
+	private int spokenStage = 0;
+
+	private static final String[][] STAGE_LINES = {
+			{ "stage1" },
+			{ "stage2a", "stage2b" },
+			{ "stage3" }
+	};
+
+	private int healthStage() {
+		float health = HP / (float)HT;
+		return health <= 0.2f ? 3 : health <= 0.4f ? 2 : health <= 0.6f ? 1 : 0;
+	}
+
+	private void speakStages() {
+		if (HP <= 0 || !isAlive()) return;
+		int stage = healthStage();
+		while (spokenStage < stage) {
+			for (String key : STAGE_LINES[spokenStage]) {
+				GLog.newLine();
+				GLog.w( Messages.get( this, key ) );
+			}
+			spokenStage++;
+		}
+	}
+
+	private static final String SPOKEN_STAGE = "spoken_stage";
 	private static final String FINALE_PENDING = "finale_pending";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( FINALE_PENDING, finalePending );
+		bundle.put( SPOKEN_STAGE, spokenStage );
 	}
 
 	//after loading a game the boss health bar needs to be set again
@@ -374,6 +407,7 @@ public class Sword extends Mob {
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		finalePending = bundle.getBoolean( FINALE_PENDING );
+		spokenStage = bundle.getInt( SPOKEN_STAGE );
 		if (finalePending) deathMarked = true;
 		if (!BossHealthBar.isAssigned()) {
 			BossHealthBar.assignBoss( this );
