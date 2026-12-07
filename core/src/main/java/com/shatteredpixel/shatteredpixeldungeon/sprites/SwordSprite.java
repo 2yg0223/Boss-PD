@@ -93,12 +93,28 @@ public class SwordSprite extends MobSprite {
 			//seen from the sword toward the target, its left is the counter-clockwise side
 			float offset = fromLeft ? -half + SWING_SPAN * p : half - SWING_SPAN * p;
 			angle = aimAngle - BLADE_REST_ANGLE + offset;
+		} else if (!dead) {
+			//the blade always points at the hero
+			angle = facingAngle();
 		}
+	}
+
+	private boolean dead = false;
+
+	//the angle that makes the blade point at the hero (0 = the picture as it is)
+	private float facingAngle() {
+		com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero hero =
+				com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
+		if (hero == null || hero.sprite == null) return 0f;
+		double dx = hero.sprite.x + hero.sprite.width / 2 - (x + width / 2);
+		double dy = hero.sprite.y + hero.sprite.height / 2 - (y + height / 2);
+		if (dx == 0 && dy == 0) return angle;
+		return (float)Math.toDegrees( Math.atan2( dy, dx ) ) - BLADE_REST_ANGLE;
 	}
 
 	private void endSwing() {
 		swinging = false;
-		angle = 0f;
+		angle = dead ? 0f : facingAngle();
 	}
 
 	@Override
@@ -109,6 +125,7 @@ public class SwordSprite extends MobSprite {
 
 	@Override
 	public void die() {
+		dead = true;
 		endSwing();
 		super.die();
 	}
