@@ -244,6 +244,13 @@ public class Knight extends Mob {
 		}
 	}
 
+	//turns the sprite toward somebody (left or right)
+	private void faceHero( Char who ) {
+		if (sprite != null && who != null) {
+			sprite.turnTo( pos, who.pos );
+		}
+	}
+
 	//one cell straight toward the hero (the same line it was thrown back along); nothing if
 	// that cell is not free
 	private void stepToHero() {
@@ -265,6 +272,8 @@ public class Knight extends Mob {
 
 	private void runFinale() {
 		viewOn( this );
+		//it looks at the hero all through the death scene
+		faceHero( Dungeon.hero );
 		later( 0.6f, new Runnable() {
 			@Override
 			public void run() {
@@ -615,6 +624,9 @@ public class Knight extends Mob {
 			dest = cell;
 		}
 		if (dest == ch.pos) return;
+
+		//when it pushes somebody away it looks at them
+		if (ch != this) faceHero( ch );
 
 		final int newPos = dest;
 		final int initialPos = ch.pos;
