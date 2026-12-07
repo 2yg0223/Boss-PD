@@ -625,9 +625,6 @@ public class Knight extends Mob {
 		}
 		if (dest == ch.pos) return;
 
-		//when it pushes somebody away it looks at them
-		if (ch != this) faceHero( ch );
-
 		final int newPos = dest;
 		final int initialPos = ch.pos;
 		final Char pushed = ch;
