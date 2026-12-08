@@ -162,6 +162,7 @@ public class ItemSpriteSheet {
 	public static final int SEAL_GREEN      = MISC_CONSUMABLE +24;
 	public static final int SEAL_PURPLE     = MISC_CONSUMABLE +25;
 	public static final int SEAL_YELLOW     = MISC_CONSUMABLE +26;
+	public static final int SEAL_BLACK      = MISC_CONSUMABLE +27;
 
 	static{
 		assignItemRect(ANKH,            10, 16);
@@ -195,6 +196,7 @@ public class ItemSpriteSheet {
 		assignItemRect(SEAL_GREEN,      13, 13);
 		assignItemRect(SEAL_PURPLE,     13, 13);
 		assignItemRect(SEAL_YELLOW,     13, 13);
+		assignItemRect(SEAL_BLACK,      13, 13);
 	}
 	
 	private static final int BOMBS          =                               xy(1, 6);   //16 slots

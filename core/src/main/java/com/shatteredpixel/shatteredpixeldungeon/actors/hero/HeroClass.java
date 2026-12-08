@@ -48,6 +48,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.He
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Shockwave;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.BossSummonSkill;
+import com.shatteredpixel.shatteredpixeldungeon.items.FloorWarpSkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.FixedDamageSkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.FixedDefenseSkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.ParrySkill;
@@ -195,6 +196,9 @@ public enum HeroClass {
 			BossSummonSkill summon = new BossSummonSkill();
 			summon.identify().collect();
 			Dungeon.quickslot.setSlot(5, summon);
+			FloorWarpSkill warp = new FloorWarpSkill();
+			warp.identify().collect();
+			Dungeon.quickslot.setSlot(2, warp);
 		}
 
 		//only with the "test" seed
