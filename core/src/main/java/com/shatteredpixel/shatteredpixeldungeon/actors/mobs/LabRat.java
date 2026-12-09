@@ -24,11 +24,13 @@ import com.watabou.utils.PointF;
  * The Lab Rat (boss3). For now only its opening scene is made: it stays still (no attacks yet).
  *
  * Opening scene (real time, nothing else acts until it ends), when the hero crosses the mint line:
+ *  - the rat starts right in front of the purple door (in its room, out of sight)
  *  - the camera glides to the middle between the purple and the pink door
- *  - the screen shakes 3 times; on the 3rd the rat breaks the purple door and stops in front of it
+ *  - the screen shakes twice, then the rat rams the purple door (3rd shake) and breaks it, and
+ *    ends up in front of the broken door
  *  - 2 seconds of nothing
- *  - it rams the pink door 3 times: the 1st straight from where it stands, the 2nd and 3rd backing
- *    off slowly then rushing forward; every ram shakes the screen, the 3rd breaks the pink door
+ *  - it rams the pink door 3 times; every ram is: back off 3 pixels slowly, rush forward fast, hit
+ *    (screen shake); the 3rd breaks the pink door
  *  - the camera glides back to the hero
  */
 public class LabRat extends Mob {
@@ -80,16 +82,20 @@ public class LabRat extends Mob {
 	private static final float CAM_TIME = 1.2f;
 	//pause before the first shake, and between the shakes
 	private static final float SHAKE_GAP = 0.8f;
-	//the rat bursts through the purple door this fast
-	private static final float BURST_TIME = 0.15f;
-	//the pause before the rams
+	//the pause before the pink door rams
 	private static final float WAIT_TIME = 2f;
-	//backing off (slow) and rushing in (fast)
-	private static final float BACK_TIME = 0.9f;
-	private static final float RUSH_TIME = 0.12f;
-	//how far into the door the rat's head goes when it hits (in tiles), and the bounce back
+
+	//the ram, the same for every door: in front of the door it backs off a little (slowly),
+	// then rushes forward (fast) and hits
+	private static final float BACK_PIXELS = 3f;
+	private static final float BACK_TIME = 0.6f;
+	private static final float RUSH_SPEED = 260f;   //pixels per second
+	private static final float RUSH_MIN_TIME = 0.12f;
+	//how far into the door the rat's head goes when it hits (in tiles)
 	private static final float HIT_DEPTH = 0.35f;
-	private static final float BOUNCE_TIME = 0.15f;
+	//going back to its spot after the hit
+	private static final float RETURN_SPEED = 150f; //pixels per second
+	private static final float RETURN_MIN_TIME = 0.15f;
 
 	private static final int W = Boss3Level.W;
 	//in front of the purple door (the corridor side), and in front of the pink door
@@ -98,30 +104,9 @@ public class LabRat extends Mob {
 	//the middle between the two doors
 	private static final int MIDDLE = (Boss3Level.PURPLE_DOOR + Boss3Level.PINK_DOOR) / 2;
 
-	//the part of the lab the scene happens in: the two rooms and the corridor between them
-	private static final int REVEAL_L = 4, REVEAL_T = 10, REVEAL_W = 23, REVEAL_H = 7;
-
-	//The rat starts behind a locked door, out of the hero's sight, so by default neither it nor the
-	// rooms would be drawn (sprites follow the hero's field of view, the rest is under fog).
-	// For the scene everything in that part of the lab counts as seen.
-	private void revealScene() {
-		Level level = Dungeon.level;
-		for (int y = REVEAL_T; y < REVEAL_T + REVEAL_H; y++) {
-			for (int x = REVEAL_L; x < REVEAL_L + REVEAL_W; x++) {
-				int c = x + y * level.width();
-				level.heroFOV[c] = true;
-				level.visited[c] = true;
-			}
-		}
-		if (sprite != null) {
-			sprite.visibleOutOfFFOV = true;
-			sprite.visible = true;
-		}
-		GameScene.updateFog( REVEAL_L, REVEAL_T, REVEAL_W, REVEAL_H );
-	}
-
+	//Nothing hidden is shown: the rat is drawn only on cells the hero really sees (see
+	// updateVisible), so it stays out of sight in its room until the purple door is broken.
 	private void runIntro() {
-		revealScene();
 		final PointF heroView = heroCenter();
 		final PointF middle = DungeonTilemap.tileCenterToWorld( MIDDLE );
 
@@ -130,26 +115,22 @@ public class LabRat extends Mob {
 			shake();
 			later( SHAKE_GAP, () -> {
 				shake();
-				later( SHAKE_GAP, () -> {
-					shake();
-					burstThroughPurple( () ->
-					later( WAIT_TIME, () ->
-					ram( false, () ->
-					later( 0.5f, () ->
-					ram( true, () ->
-					later( 0.5f, () ->
-					ram( true, () -> {
-						breakDoor( Boss3Level.PINK_DOOR );
-						later( 0.8f, () ->
-						glideCamera( middle, heroCenter(), CAM_TIME, this::endIntro ) );
-					} ) ) ) ) ) ) );
-				} );
+				later( SHAKE_GAP, () ->
+				//the 3rd shake is the rat hitting the purple door, which breaks
+				ram( Boss3Level.PURPLE_DOOR, PURPLE_FRONT, () -> breakDoor( Boss3Level.PURPLE_DOOR ), () ->
+				later( WAIT_TIME, () ->
+				ram( Boss3Level.PINK_DOOR, PINK_FRONT, null, () ->
+				later( 0.5f, () ->
+				ram( Boss3Level.PINK_DOOR, PINK_FRONT, null, () ->
+				later( 0.5f, () ->
+				ram( Boss3Level.PINK_DOOR, PINK_FRONT, () -> breakDoor( Boss3Level.PINK_DOOR ), () ->
+				later( 0.8f, () ->
+				glideCamera( middle, heroCenter(), CAM_TIME, this::endIntro ) ) ) ) ) ) ) ) ) );
 			} );
 		} ) );
 	}
 
 	private void endIntro() {
-		if (sprite != null) sprite.visibleOutOfFFOV = false;
 		//the field of view is worked out again (with the broken doors), the rat shows only if seen
 		Dungeon.observe();
 		if (Camera.main != null && Dungeon.hero.sprite != null) {
@@ -159,52 +140,55 @@ public class LabRat extends Mob {
 		next();
 	}
 
-	//3rd shake: the door breaks and the rat runs out, stopping right in front of it
-	private void burstThroughPurple( Runnable then ) {
-		breakDoor( Boss3Level.PURPLE_DOOR );
-		int from = pos;
-		moveTo( PURPLE_FRONT );
-		if (sprite == null) {
+	//One ram at a door, from where the rat stands: it backs off a few pixels slowly, then rushes
+	// forward fast and hits the door (shake, then onHit, which may break the door), and then
+	// goes to 'settle' (the cell in front of the door, or beyond it once the door is broken).
+	private void ram( final int door, final int settle, final Runnable onHit, final Runnable then ) {
+		if (sprite == null || host() == null) {
+			shake();
+			if (onHit != null) onHit.run();
+			moveTo( settle );
 			then.run();
 			return;
 		}
-		sprite.turnTo( from, Boss3Level.PINK_DOOR );
-		runAnim( true );
-		slide( sprite.worldToCamera( from ), sprite.worldToCamera( PURPLE_FRONT ), BURST_TIME, false, () -> {
-			runAnim( false );
-			then.run();
+
+		final int dir = Integer.signum( door % W - pos % W );
+		sprite.turnTo( pos, door );
+
+		final PointF start = new PointF( sprite.x, sprite.y );
+		final PointF back = new PointF( start.x - dir * BACK_PIXELS, start.y );
+		final PointF front = sprite.worldToCamera( door - dir );
+		final PointF hit = new PointF( front.x + dir * HIT_DEPTH * DungeonTilemap.SIZE, front.y );
+		final PointF rest = sprite.worldToCamera( settle );
+
+		runAnim( false );
+		slide( start, back, BACK_TIME, true, () -> {
+			runAnim( true );
+			float rushTime = Math.max( RUSH_MIN_TIME, Math.abs( hit.x - back.x ) / RUSH_SPEED );
+			slide( back, hit, rushTime, false, () -> {
+				shake();
+				if (onHit != null) onHit.run();
+				updateVisible();
+
+				runAnim( false );
+				float returnTime = Math.max( RETURN_MIN_TIME, Math.abs( hit.x - rest.x ) / RETURN_SPEED );
+				slide( hit, rest, returnTime, true, () -> {
+					moveTo( settle );
+					updateVisible();
+					then.run();
+				} );
+			} );
 		} );
 	}
 
-	//one ram at the pink door. backOff: first back away slowly to the purple door's front
-	private void ram( boolean backOff, Runnable then ) {
-		final int from = pos;
-		moveTo( PINK_FRONT );
-		if (sprite == null) {
-			shake();
-			then.run();
-			return;
-		}
-
-		final PointF front = sprite.worldToCamera( PINK_FRONT );
-		final PointF hit = new PointF( front.x + HIT_DEPTH * DungeonTilemap.SIZE, front.y );
-		final PointF rushStart = sprite.worldToCamera( backOff ? PURPLE_FRONT : from );
-
-		Runnable rush = () -> {
-			runAnim( true );
-			slide( rushStart, hit, RUSH_TIME, false, () -> {
-				shake();
-				runAnim( false );
-				slide( hit, front, BOUNCE_TIME, true, then );
-			} );
-		};
-
-		if (backOff) {
-			//backing off: it keeps facing the door
-			slide( new PointF( sprite.x, sprite.y ), rushStart, BACK_TIME, true, rush );
-		} else {
-			rush.run();
-		}
+	//The sprite is moved by hand, so it is shown or hidden by the cell it is over: only on cells
+	// in the hero's field of view.
+	private void updateVisible() {
+		if (sprite == null || Dungeon.level == null) return;
+		int x = (int)((sprite.x + sprite.width() / 2f) / DungeonTilemap.SIZE);
+		int y = (int)((sprite.y + sprite.height()) / DungeonTilemap.SIZE);
+		if (x < 0 || y < 0 || x >= Dungeon.level.width() || y >= Dungeon.level.height()) return;
+		sprite.visible = Dungeon.level.heroFOV[x + y * Dungeon.level.width()];
 	}
 
 	//the logical position (the sprite is moved by hand)
@@ -217,6 +201,7 @@ public class LabRat extends Mob {
 	private void breakDoor( int cell ) {
 		Level.set( cell, Terrain.EMPTY );
 		GameScene.updateMap( cell );
+		Dungeon.observe();
 		CellEmitter.get( cell ).burst( Speck.factory( Speck.ROCK ), 8 );
 		Sample.INSTANCE.play( Assets.Sounds.ROCKS );
 	}
@@ -293,6 +278,7 @@ public class LabRat extends Mob {
 				float p = eased ? easeInOut( progress ) : progress;
 				sprite.x = from.x + (to.x - from.x) * p;
 				sprite.y = from.y + (to.y - from.y) * p;
+				updateVisible();
 			}
 
 			@Override

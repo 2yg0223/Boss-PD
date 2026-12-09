@@ -40,7 +40,7 @@ public class Boss3Level extends BossArenaLevel {
 		"##############...#############",
 		"#####........#...#........####",
 		"#####........#...#........####",
-		"#####..R.....P...K........####",
+		"#####.......RP...K........####",
 		"#####........#...#........####",
 		"#####........#...#........####",
 		"######D#######...####D########",
@@ -73,7 +73,7 @@ public class Boss3Level extends BossArenaLevel {
 	public static final int H = 40;
 
 	//cells used by the opening scene (they match the layout above)
-	public static final int RAT_START   = 7 + 13 * W;
+	public static final int RAT_START   = 12 + 13 * W;   //right in front of the purple door
 	public static final int PURPLE_DOOR = 13 + 13 * W;
 	public static final int PINK_DOOR   = 17 + 13 * W;
 	public static final int ORANGE_DOOR = 15 + 6 * W;
@@ -129,7 +129,7 @@ public class Boss3Level extends BossArenaLevel {
 		return true;
 	}
 
-	//the rat waits in the left room, behind the purple door
+	//the rat waits in the left room, right in front of the purple door
 	@Override
 	protected void createMobs() {
 		LabRat rat = new LabRat();
