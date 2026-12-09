@@ -30,7 +30,7 @@ import com.watabou.utils.PointF;
  *    ends up in front of the broken door
  *  - 2 seconds of nothing
  *  - it rams the pink door 3 times; every ram is: back off 3 pixels slowly, rush forward fast, hit
- *    (screen shake); the 3rd breaks the pink door
+ *    (screen shake); the 3rd breaks the pink door and the rat runs on through it, to the other side
  *  - the camera glides back to the hero
  */
 public class LabRat extends Mob {
@@ -101,6 +101,8 @@ public class LabRat extends Mob {
 	//in front of the purple door (the corridor side), and in front of the pink door
 	private static final int PURPLE_FRONT = Boss3Level.PURPLE_DOOR + 1;
 	private static final int PINK_FRONT = Boss3Level.PINK_DOOR - 1;
+	//the other side of the pink door (where the rat ends up once it breaks)
+	private static final int PINK_BEYOND = Boss3Level.PINK_DOOR + 1;
 	//the middle between the two doors
 	private static final int MIDDLE = (Boss3Level.PURPLE_DOOR + Boss3Level.PINK_DOOR) / 2;
 
@@ -123,7 +125,7 @@ public class LabRat extends Mob {
 				later( 0.5f, () ->
 				ram( Boss3Level.PINK_DOOR, PINK_FRONT, null, () ->
 				later( 0.5f, () ->
-				ram( Boss3Level.PINK_DOOR, PINK_FRONT, () -> breakDoor( Boss3Level.PINK_DOOR ), () ->
+				ram( Boss3Level.PINK_DOOR, PINK_BEYOND, () -> breakDoor( Boss3Level.PINK_DOOR ), () ->
 				later( 0.8f, () ->
 				glideCamera( middle, heroCenter(), CAM_TIME, this::endIntro ) ) ) ) ) ) ) ) ) );
 			} );
@@ -152,6 +154,8 @@ public class LabRat extends Mob {
 			return;
 		}
 
+		//a ram that breaks the door (it has onHit) ends on the other side of the door
+		final boolean crossing = onHit != null;
 		final int dir = Integer.signum( door % W - pos % W );
 		sprite.turnTo( pos, door );
 
@@ -170,9 +174,17 @@ public class LabRat extends Mob {
 				if (onHit != null) onHit.run();
 				updateVisible();
 
-				runAnim( false );
-				float returnTime = Math.max( RETURN_MIN_TIME, Math.abs( hit.x - rest.x ) / RETURN_SPEED );
-				slide( hit, rest, returnTime, true, () -> {
+				//the door broke: the rat keeps running through it, to the other side.
+				// Otherwise it goes back to its spot in front of the door.
+				float returnTime;
+				if (crossing) {
+					returnTime = Math.max( RETURN_MIN_TIME, Math.abs( hit.x - rest.x ) / RUSH_SPEED );
+				} else {
+					runAnim( false );
+					returnTime = Math.max( RETURN_MIN_TIME, Math.abs( hit.x - rest.x ) / RETURN_SPEED );
+				}
+				slide( hit, rest, returnTime, !crossing, () -> {
+					runAnim( false );
 					moveTo( settle );
 					updateVisible();
 					then.run();
