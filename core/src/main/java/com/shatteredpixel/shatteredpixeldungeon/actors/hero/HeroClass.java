@@ -47,11 +47,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.En
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.HeroicLeap;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Shockwave;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
-import com.shatteredpixel.shatteredpixeldungeon.items.BossSummonSkill;
-import com.shatteredpixel.shatteredpixeldungeon.items.FloorWarpSkill;
-import com.shatteredpixel.shatteredpixeldungeon.items.FixedDamageSkill;
-import com.shatteredpixel.shatteredpixeldungeon.items.FixedDefenseSkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.ParrySkill;
+import com.shatteredpixel.shatteredpixeldungeon.items.RemoteControl;
 import com.shatteredpixel.shatteredpixeldungeon.items.RollSkill;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Waterskin;
@@ -188,24 +185,11 @@ public enum HeroClass {
 		ParrySkill parry = new ParrySkill();
 		parry.identify().collect();
 		Dungeon.quickslot.setSlot(1, parry);
-		//only with the "test" seed
+		//only with the "test" seed: the controller (stats, boss summon, floor warp)
 		if (Dungeon.isTestSeed()) {
-			FixedDamageSkill fixed = new FixedDamageSkill();
-			fixed.identify().collect();
-			Dungeon.quickslot.setSlot(3, fixed);
-			BossSummonSkill summon = new BossSummonSkill();
-			summon.identify().collect();
-			Dungeon.quickslot.setSlot(5, summon);
-			FloorWarpSkill warp = new FloorWarpSkill();
-			warp.identify().collect();
-			Dungeon.quickslot.setSlot(2, warp);
-		}
-
-		//only with the "test" seed
-		if (Dungeon.isTestSeed()) {
-			FixedDefenseSkill defense = new FixedDefenseSkill();
-			defense.identify().collect();
-			Dungeon.quickslot.setSlot(4, defense);
+			RemoteControl remote = new RemoteControl();
+			remote.identify().collect();
+			Dungeon.quickslot.setSlot(2, remote);
 		}
 
 		if (hero.belongings.armor != null){
