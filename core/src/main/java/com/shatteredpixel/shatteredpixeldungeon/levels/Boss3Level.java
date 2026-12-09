@@ -1,8 +1,10 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.LabRat;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
+import com.watabou.utils.Random;
 
 /**
  * boss3 floor: the Lab Rat's laboratory. Caves look (for now).
@@ -17,7 +19,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
  *   O  orange door (its mechanism comes later)
  *   D  other doors
  *   M  floor: crossing this line starts the opening scene
- * Every door is locked.
+ * Every door is locked. The 4 rooms get statue structures (see STRUCTURES).
  */
 public class Boss3Level extends BossArenaLevel {
 
@@ -117,10 +119,85 @@ public class Boss3Level extends BossArenaLevel {
 		}
 		if (entrance == -1 || exit == -1) return false;
 
+		placeStructures();
+
 		transitions.add( new LevelTransition( this, entrance, LevelTransition.Type.REGULAR_ENTRANCE ) );
 		transitions.add( new LevelTransition( this, exit, LevelTransition.Type.REGULAR_EXIT ) );
 
 		return true;
+	}
+
+	//---- Structures in the 4 rooms (statues for now) ----
+	// There are 4 structures. Each room gets a different one, shuffled by the seed (the same seed
+	// always gives the same rooms). They are drawn in the layout pictures as 8x5 grids (# = statue).
+	//
+	// The pictures show each structure 4 times: normal, flipped left-right, flipped up-down and
+	// flipped both ways. Those are the 4 rooms, which are mirror images of each other across the
+	// middle corridor and the middle row: the top-left room uses the normal one, the top-right
+	// the left-right flip, the bottom-left the up-down flip, the bottom-right both. So here each
+	// structure is written once (the top-left picture) and flipped in code.
+	private static final String[][] STRUCTURES = {
+		{	//structure 1
+			"#####...",
+			"#####...",
+			"........",
+			"....###.",
+			"........",
+		},
+		{	//structure 2
+			".......#",
+			"#####..#",
+			"........",
+			"#####...",
+			"........",
+		},
+		{	//structure 3
+			"#.......",
+			"#.......",
+			"###.....",
+			"....####",
+			"....####",
+		},
+		{	//structure 4
+			"###.....",
+			"#.......",
+			"#...#...",
+			"....#..#",
+			"....#..#",
+		},
+	};
+
+	//the floor of each room (top-left corner of its 8x5 floor): top-left, top-right, bottom-left,
+	// bottom-right
+	private static final int ROOM_W = 8;
+	private static final int ROOM_H = 5;
+	private static final int[][] ROOMS = { {5, 11}, {18, 11}, {5, 28}, {18, 28} };
+
+	//which structure (0-3) is in each room, in the order of ROOMS. Filled in by placeStructures.
+	public static int[] roomStructure = new int[4];
+
+	private void placeStructures() {
+		int[] order = { 0, 1, 2, 3 };
+		//a separate generator, so it doesn't disturb anything else; same seed -> same rooms
+		Random.pushGenerator( Dungeon.seedCurDepth() + 5 );
+			Random.shuffle( order );
+		Random.popGenerator();
+		roomStructure = order;
+
+		for (int room = 0; room < 4; room++) {
+			String[] rows = STRUCTURES[order[room]];
+			boolean flipX = (room == 1 || room == 3);
+			boolean flipY = (room == 2 || room == 3);
+
+			for (int y = 0; y < ROOM_H; y++) {
+				for (int x = 0; x < ROOM_W; x++) {
+					int sx = flipX ? ROOM_W - 1 - x : x;
+					int sy = flipY ? ROOM_H - 1 - y : y;
+					if (rows[sy].charAt( sx ) != '#') continue;
+					map[(ROOMS[room][0] + x) + (ROOMS[room][1] + y) * W] = Terrain.STATUE;
+				}
+			}
+		}
 	}
 
 	//the whole lab counts as the boss room
