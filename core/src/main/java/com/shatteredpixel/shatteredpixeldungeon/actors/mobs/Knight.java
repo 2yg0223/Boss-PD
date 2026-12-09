@@ -19,6 +19,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.KnightSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Cutscene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.audio.Sample;
@@ -155,6 +156,8 @@ public class Knight extends Mob {
 
 	//opening: the view goes to the knight at once and the doors lock
 	private void runIntro() {
+		//the hero stands still during the scene (no walking animation)
+		Cutscene.freezeHero();
 		if (Dungeon.level instanceof BossArenaLevel) {
 			((BossArenaLevel)Dungeon.level).lockDoors();
 		}
@@ -232,7 +235,17 @@ public class Knight extends Mob {
 		if (heroDist > 0) pushToward( hero, hero.pos % w - dx * heroDist, hero.pos / w - dy * heroDist, heroDist, 0.2f );
 	}
 
+	//the knight and the hero stand still (idle pose, no vibration)
+	private void stillForScene() {
+		Cutscene.freeze( this );
+		if (sprite instanceof KnightSprite) {
+			((KnightSprite)sprite).vibrate( false );
+		}
+		Cutscene.freezeHero();
+	}
+
 	private void beginFinale() {
+		stillForScene();
 		HP = 0;
 		//alive although its health is 0, until the death scene is over
 		deathMarked = true;
@@ -271,6 +284,8 @@ public class Knight extends Mob {
 	}
 
 	private void runFinale() {
+		//nobody keeps a walking animation or the shaking of an attack during the death scene
+		stillForScene();
 		viewOn( this );
 		//it looks at the hero all through the death scene
 		faceHero( Dungeon.hero );

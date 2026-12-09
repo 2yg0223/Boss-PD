@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.SwordImageSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Cutscene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Camera;
 import com.watabou.utils.Callback;
@@ -51,6 +52,9 @@ public class SwordImage extends Mob {
 		}
 
 		int cell = pos;
+
+		//the hero stands still during the scene (no walking animation)
+		Cutscene.freezeHero();
 
 		//the image goes away...
 		destroy();

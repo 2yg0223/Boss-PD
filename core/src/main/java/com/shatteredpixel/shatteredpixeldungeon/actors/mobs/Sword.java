@@ -1,6 +1,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Cutscene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -274,6 +275,8 @@ public class Sword extends Mob {
 
 	private void runFinale() {
 		final Char hero = Dungeon.hero;
+		//the hero stands still during the scene (no walking animation)
+		Cutscene.freezeHero();
 
 		//no floating up and down in the finale
 		if (sprite instanceof SwordSprite) {

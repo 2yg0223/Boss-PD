@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.LabRatSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Cutscene;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.Gizmo;
 import com.watabou.noosa.audio.Sample;
@@ -109,6 +110,8 @@ public class LabRat extends Mob {
 	//Nothing hidden is shown: the rat is drawn only on cells the hero really sees (see
 	// updateVisible), so it stays out of sight in its room until the purple door is broken.
 	private void runIntro() {
+		//the hero stands still during the scene (no walking animation)
+		Cutscene.freezeHero();
 		final PointF heroView = heroCenter();
 		final PointF middle = DungeonTilemap.tileCenterToWorld( MIDDLE );
 
