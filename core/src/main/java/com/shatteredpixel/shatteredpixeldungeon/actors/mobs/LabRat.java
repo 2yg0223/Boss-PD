@@ -98,7 +98,30 @@ public class LabRat extends Mob {
 	//the middle between the two doors
 	private static final int MIDDLE = (Boss3Level.PURPLE_DOOR + Boss3Level.PINK_DOOR) / 2;
 
+	//the part of the lab the scene happens in: the two rooms and the corridor between them
+	private static final int REVEAL_L = 4, REVEAL_T = 10, REVEAL_W = 23, REVEAL_H = 7;
+
+	//The rat starts behind a locked door, out of the hero's sight, so by default neither it nor the
+	// rooms would be drawn (sprites follow the hero's field of view, the rest is under fog).
+	// For the scene everything in that part of the lab counts as seen.
+	private void revealScene() {
+		Level level = Dungeon.level;
+		for (int y = REVEAL_T; y < REVEAL_T + REVEAL_H; y++) {
+			for (int x = REVEAL_L; x < REVEAL_L + REVEAL_W; x++) {
+				int c = x + y * level.width();
+				level.heroFOV[c] = true;
+				level.visited[c] = true;
+			}
+		}
+		if (sprite != null) {
+			sprite.visibleOutOfFFOV = true;
+			sprite.visible = true;
+		}
+		GameScene.updateFog( REVEAL_L, REVEAL_T, REVEAL_W, REVEAL_H );
+	}
+
 	private void runIntro() {
+		revealScene();
 		final PointF heroView = heroCenter();
 		final PointF middle = DungeonTilemap.tileCenterToWorld( MIDDLE );
 
@@ -126,6 +149,9 @@ public class LabRat extends Mob {
 	}
 
 	private void endIntro() {
+		if (sprite != null) sprite.visibleOutOfFFOV = false;
+		//the field of view is worked out again (with the broken doors), the rat shows only if seen
+		Dungeon.observe();
 		if (Camera.main != null && Dungeon.hero.sprite != null) {
 			Camera.main.panFollow( Dungeon.hero.sprite, 20f );
 		}
@@ -191,7 +217,6 @@ public class LabRat extends Mob {
 	private void breakDoor( int cell ) {
 		Level.set( cell, Terrain.EMPTY );
 		GameScene.updateMap( cell );
-		Dungeon.observe();
 		CellEmitter.get( cell ).burst( Speck.factory( Speck.ROCK ), 8 );
 		Sample.INSTANCE.play( Assets.Sounds.ROCKS );
 	}
