@@ -3,6 +3,8 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.mobs;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Boss3Level;
@@ -19,10 +21,23 @@ import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.tweeners.Delayer;
 import com.watabou.noosa.tweeners.Tweener;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Random;
 import com.watabou.utils.PointF;
 
 /**
- * The Lab Rat (boss3). For now only its opening scene is made: it stays still (no attacks yet).
+ * The Lab Rat (boss3): a rat that got a huge speed from experiments and can't control it.
+ *
+ * Movement (after the opening scene), see act():
+ *  - 3 cells per turn. Every single step is picked at random relative to the way it is going:
+ *    straight ahead 40%, each of the 2 diagonals next to it 20%, each of the 2 sides 10%
+ *    (never backwards).
+ *  - the picked cell has an obstacle (wall, statue): the rat takes 3 damage and is stunned for
+ *    1-2 turns; the rest of its steps are dropped.
+ *  - the hero is there: the hero takes 5 damage, the rat turns around (the way it goes is
+ *    reversed) and its turn ends. It never attacks the hero otherwise.
+ *  - a door is there: door mode. One ram per turn (the same ram as in the opening scene), 3 in
+ *    all; the 3rd breaks the door and the rat runs through it, then it is stunned for 3 turns.
+ *    After that, 2 turns at 1 cell per turn, 1 turn at 2 cells per turn, then 3 again.
  *
  * Opening scene (real time, nothing else acts until it ends), when the hero crosses the mint line:
  *  - the rat starts right in front of the purple door (in its room, out of sight)
@@ -50,17 +65,50 @@ public class LabRat extends Mob {
 	}
 
 	private boolean introDone = false;
+	//true while the opening scene runs (the rat is then drawn even where the hero can't see)
+	private boolean introRunning = false;
+
+	//the way the rat is going: 0 = up, then clockwise in steps of 45 degrees (1 = up-right,
+	// 2 = right, 3 = down-right, 4 = down, 5 = down-left, 6 = left, 7 = up-left)
+	private int heading = 2;
+	private static final int[] DX = { 0, 1, 1, 1, 0, -1, -1, -1 };
+	private static final int[] DY = { -1, -1, 0, 1, 1, 1, 0, -1 };
+
+	//door mode: the door it is breaking (-1 = none), the cell in front of it, which way it goes
+	// through it, and how many rams it has done
+	private int doorCell = -1;
+	private int doorFront = -1;
+	private int doorDx = 0, doorDy = 0;
+	private int doorRams = 0;
+	//turns left of the slow-down after a door (3 = 1 cell, 1 cell, 2 cells, then normal)
+	private int recoverTurns = 0;
 
 	@Override
 	protected boolean act() {
 		if (!introDone && heroCrossedLine()) {
 			introDone = true;
+			introRunning = true;
 			Dungeon.hero.interrupt();
 			runIntro();
 			//the scene ends the turn itself with next()
 			return false;
 		}
-		return super.act();
+		if (!introDone) {
+			return super.act();
+		}
+
+		//after the opening scene: its own movement (the scene functions end the turn themselves)
+		if (!isAlive()) return super.act();
+		if (paralysed > 0) {
+			spend( TICK );
+			return true;
+		}
+		if (doorCell != -1) {
+			doorTurn();
+		} else {
+			takeSteps( stepsThisTurn() );
+		}
+		return false;
 	}
 
 	private boolean heroCrossedLine() {
@@ -68,7 +116,7 @@ public class LabRat extends Mob {
 		return Dungeon.hero.pos / Dungeon.level.width() < Boss3Level.MINT_ROW;
 	}
 
-	//no attacks for now: it never notices the hero
+	//it never notices the hero: it just runs around
 	@Override
 	public void beckon( int cell ) {
 	}
@@ -136,6 +184,9 @@ public class LabRat extends Mob {
 	}
 
 	private void endIntro() {
+		introRunning = false;
+		//it goes on in the direction it ran through the pink door
+		heading = 2;
 		//the field of view is worked out again (with the broken doors), the rat shows only if seen
 		Dungeon.observe();
 		if (Camera.main != null && Dungeon.hero.sprite != null) {
@@ -145,33 +196,42 @@ public class LabRat extends Mob {
 		next();
 	}
 
-	//One ram at a door, from where the rat stands: it backs off a few pixels slowly, then rushes
-	// forward fast and hits the door (shake, then onHit, which may break the door), and then
-	// goes to 'settle' (the cell in front of the door, or beyond it once the door is broken).
+	//One ram at a door, from where the rat stands (in line with the door, on any side): it backs
+	// off a few pixels slowly, then rushes forward fast and hits the door (shake, then onHit,
+	// which may break the door), and then goes to 'settle' (the cell in front of the door; when
+	// the door breaks it runs on through it).
 	private void ram( final int door, final int settle, final Runnable onHit, final Runnable then ) {
-		if (sprite == null || host() == null) {
-			shake();
+		//out of everybody's sight (and not in the opening scene): no need to animate it
+		boolean seen = introRunning || Dungeon.level.heroFOV[pos] || Dungeon.level.heroFOV[door];
+		if (sprite == null || host() == null || !seen) {
+			if (seen) shake();
 			if (onHit != null) onHit.run();
 			moveTo( settle );
+			if (sprite != null) {
+				sprite.place( pos );
+				updateVisible();
+			}
 			then.run();
 			return;
 		}
 
 		//a ram that breaks the door (it has onHit) ends on the other side of the door
 		final boolean crossing = onHit != null;
-		final int dir = Integer.signum( door % W - pos % W );
+		final int dx = Integer.signum( door % W - pos % W );
+		final int dy = Integer.signum( door / W - pos / W );
 		sprite.turnTo( pos, door );
 
+		final float size = DungeonTilemap.SIZE;
 		final PointF start = new PointF( sprite.x, sprite.y );
-		final PointF back = new PointF( start.x - dir * BACK_PIXELS, start.y );
-		final PointF front = sprite.worldToCamera( door - dir );
-		final PointF hit = new PointF( front.x + dir * HIT_DEPTH * DungeonTilemap.SIZE, front.y );
+		final PointF back = new PointF( start.x - dx * BACK_PIXELS, start.y - dy * BACK_PIXELS );
+		final PointF front = sprite.worldToCamera( door - dx - dy * W );
+		final PointF hit = new PointF( front.x + dx * HIT_DEPTH * size, front.y + dy * HIT_DEPTH * size );
 		final PointF rest = sprite.worldToCamera( settle );
 
 		runAnim( false );
 		slide( start, back, BACK_TIME, true, () -> {
 			runAnim( true );
-			float rushTime = Math.max( RUSH_MIN_TIME, Math.abs( hit.x - back.x ) / RUSH_SPEED );
+			float rushTime = Math.max( RUSH_MIN_TIME, dist( back, hit ) / RUSH_SPEED );
 			slide( back, hit, rushTime, false, () -> {
 				shake();
 				if (onHit != null) onHit.run();
@@ -181,10 +241,10 @@ public class LabRat extends Mob {
 				// Otherwise it goes back to its spot in front of the door.
 				float returnTime;
 				if (crossing) {
-					returnTime = Math.max( RETURN_MIN_TIME, Math.abs( hit.x - rest.x ) / RUSH_SPEED );
+					returnTime = Math.max( RETURN_MIN_TIME, dist( hit, rest ) / RUSH_SPEED );
 				} else {
 					runAnim( false );
-					returnTime = Math.max( RETURN_MIN_TIME, Math.abs( hit.x - rest.x ) / RETURN_SPEED );
+					returnTime = Math.max( RETURN_MIN_TIME, dist( hit, rest ) / RETURN_SPEED );
 				}
 				slide( hit, rest, returnTime, !crossing, () -> {
 					runAnim( false );
@@ -194,6 +254,214 @@ public class LabRat extends Mob {
 				} );
 			} );
 		} );
+	}
+
+	private static float dist( PointF a, PointF b ) {
+		float x = b.x - a.x;
+		float y = b.y - a.y;
+		return (float)Math.sqrt( x * x + y * y );
+	}
+
+	//---- the movement after the opening scene ----
+
+	//seconds a single step takes on screen
+	private static final float STEP_TIME = 0.08f;
+	//how far into what it bumps the rat goes (in tiles), and how long that takes
+	private static final float BUMP_DEPTH = 0.5f;
+	private static final float BUMP_TIME = 0.08f;
+
+	private static final int OBSTACLE_DAMAGE = 3;
+	private static final int HERO_DAMAGE = 5;
+	private static final float DOOR_STUN = 3f;
+
+	//cells it moves this turn: 3 normally; after a door: 1, 1, 2 and then 3 again
+	private int stepsThisTurn() {
+		int steps = recoverTurns >= 2 ? 1 : (recoverTurns == 1 ? 2 : 3);
+		if (recoverTurns > 0) recoverTurns--;
+		return steps;
+	}
+
+	//the way of the next step, picked again for every step relative to the way it is going:
+	// ahead 40%, each diagonal 20%, each side 10%
+	private int pickHeading() {
+		int r = Random.Int( 100 );
+		int turn;
+		if (r < 40)      turn = 0;
+		else if (r < 60) turn = 1;
+		else if (r < 80) turn = -1;
+		else if (r < 90) turn = 2;
+		else             turn = -2;
+		return (heading + turn + 8) % 8;
+	}
+
+	private static int headingOf( int dx, int dy ) {
+		for (int i = 0; i < 8; i++) {
+			if (DX[i] == dx && DY[i] == dy) return i;
+		}
+		return 2;
+	}
+
+	private void endTurn() {
+		runAnim( false );
+		updateVisible();
+		spend( TICK );
+		next();
+	}
+
+	private boolean isDoor( int cell ) {
+		int t = Dungeon.level.map[cell];
+		//the orange door is left alone for now (its mechanism comes later)
+		return (t == Terrain.LOCKED_DOOR || t == Terrain.DOOR) && cell != Boss3Level.ORANGE_DOOR;
+	}
+
+	private void takeSteps( final int left ) {
+		if (left <= 0) {
+			endTurn();
+			return;
+		}
+
+		final int h = pickHeading();
+		final int target = pos + DX[h] + DY[h] * W;
+		Level level = Dungeon.level;
+
+		Char other = Actor.findChar( target );
+		if (other == Dungeon.hero) {
+			//runs into the hero: damage, turns around, and the turn is over
+			bump( target, () -> {
+				Dungeon.hero.damage( HERO_DAMAGE, this );
+				heading = (h + 4) % 8;
+			}, this::endTurn );
+		} else if (isDoor( target ) && startDoorMode( target )) {
+			//door mode starts with a ram right now
+			doorTurn();
+		} else if (other != null || !level.passable[target]) {
+			//an obstacle: damage and stun, and the turn is over
+			bump( target, () -> {
+				damage( OBSTACLE_DAMAGE, this );
+				shakeSmall();
+			}, () -> {
+				if (isAlive()) {
+					Paralysis.prolong( this, Paralysis.class, (float)Random.IntRange( 1, 2 ) );
+				}
+				endTurn();
+			} );
+		} else {
+			heading = h;
+			stepTo( target, () -> takeSteps( left - 1 ) );
+		}
+	}
+
+	//one cell
+	private void stepTo( int target, final Runnable then ) {
+		int from = pos;
+		boolean seen = Dungeon.level.heroFOV[from] || Dungeon.level.heroFOV[target];
+		moveTo( target );
+
+		if (sprite == null || host() == null || !seen) {
+			if (sprite != null) {
+				sprite.place( pos );
+				updateVisible();
+			}
+			then.run();
+			return;
+		}
+		sprite.turnTo( from, target );
+		runAnim( true );
+		slide( sprite.worldToCamera( from ), sprite.worldToCamera( target ), STEP_TIME, false, then );
+	}
+
+	//Runs half a cell into the cell 'at' and back (it doesn't move). onImpact happens at the
+	// moment of the hit.
+	private void bump( int at, final Runnable onImpact, final Runnable then ) {
+		boolean seen = Dungeon.level.heroFOV[pos] || Dungeon.level.heroFOV[at];
+		if (sprite == null || host() == null || !seen) {
+			onImpact.run();
+			then.run();
+			return;
+		}
+
+		int dx = Integer.signum( at % W - pos % W );
+		int dy = Integer.signum( at / W - pos / W );
+		sprite.turnTo( pos, at );
+		final PointF start = sprite.worldToCamera( pos );
+		final float size = DungeonTilemap.SIZE;
+		final PointF hit = new PointF( start.x + dx * BUMP_DEPTH * size, start.y + dy * BUMP_DEPTH * size );
+
+		runAnim( true );
+		slide( start, hit, BUMP_TIME, false, () -> {
+			onImpact.run();
+			runAnim( false );
+			slide( hit, start, BUMP_TIME * 2, true, then );
+		} );
+	}
+
+	private void shakeSmall() {
+		//only if somebody can see it
+		if (Dungeon.level.heroFOV[pos]) {
+			PixelScene.shake( 1.5f, 0.2f );
+		}
+	}
+
+	//---- door mode ----
+
+	//Starts door mode on 'door' if the rat can get in front of it, in line with it. Returns
+	// false if it can't (then the door counts as an obstacle).
+	private boolean startDoorMode( int door ) {
+		Level level = Dungeon.level;
+		boolean eastWest = level.passable[door - 1] && level.passable[door + 1];
+
+		int dx = 0, dy = 0, front;
+		if (eastWest) {
+			int side = Integer.signum( pos % W - door % W );
+			if (side == 0) return false;
+			dx = -side;
+			front = door + side;
+		} else {
+			int side = Integer.signum( pos / W - door / W );
+			if (side == 0) return false;
+			dy = -side;
+			front = door + side * W;
+		}
+		if (!level.passable[front]) return false;
+		Char there = Actor.findChar( front );
+		if (there != null && there != this) return false;
+
+		doorCell = door;
+		doorFront = front;
+		doorDx = dx;
+		doorDy = dy;
+		doorRams = 0;
+		return true;
+	}
+
+	//one turn of door mode: one ram (the 3rd one breaks the door and goes through it)
+	private void doorTurn() {
+		final int door = doorCell;
+		doorRams++;
+		final boolean last = doorRams >= 3;
+
+		int beyond = door + doorDx + doorDy * W;
+		Char there = Actor.findChar( beyond );
+		final int settle = !last ? doorFront
+				: ((Dungeon.level.passable[beyond] && (there == null || there == this)) ? beyond : door);
+
+		Runnable doRam = () -> ram( door, settle, last ? () -> breakDoor( door ) : null, () -> {
+			if (last) {
+				heading = headingOf( doorDx, doorDy );
+				doorCell = -1;
+				doorRams = 0;
+				recoverTurns = 3;
+				Paralysis.prolong( this, Paralysis.class, DOOR_STUN );
+			}
+			endTurn();
+		} );
+
+		//first get in line, right in front of the door (it is next to it, maybe diagonally)
+		if (pos != doorFront) {
+			stepTo( doorFront, doRam );
+		} else {
+			doRam.run();
+		}
 	}
 
 	//The sprite is moved by hand, so it is shown or hidden by the cell it is over: only on cells
@@ -304,16 +572,37 @@ public class LabRat extends Mob {
 	}
 
 	private static final String INTRO_DONE = "intro_done";
+	private static final String HEADING = "heading";
+	private static final String DOOR_CELL = "door_cell";
+	private static final String DOOR_FRONT = "door_front";
+	private static final String DOOR_DX = "door_dx";
+	private static final String DOOR_DY = "door_dy";
+	private static final String DOOR_RAMS = "door_rams";
+	private static final String RECOVER_TURNS = "recover_turns";
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( INTRO_DONE, introDone );
+		bundle.put( HEADING, heading );
+		bundle.put( DOOR_CELL, doorCell );
+		bundle.put( DOOR_FRONT, doorFront );
+		bundle.put( DOOR_DX, doorDx );
+		bundle.put( DOOR_DY, doorDy );
+		bundle.put( DOOR_RAMS, doorRams );
+		bundle.put( RECOVER_TURNS, recoverTurns );
 	}
 
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		introDone = bundle.getBoolean( INTRO_DONE );
+		heading = bundle.contains( HEADING ) ? bundle.getInt( HEADING ) : 2;
+		doorCell = bundle.contains( DOOR_CELL ) ? bundle.getInt( DOOR_CELL ) : -1;
+		doorFront = bundle.contains( DOOR_FRONT ) ? bundle.getInt( DOOR_FRONT ) : -1;
+		doorDx = bundle.getInt( DOOR_DX );
+		doorDy = bundle.getInt( DOOR_DY );
+		doorRams = bundle.getInt( DOOR_RAMS );
+		recoverTurns = bundle.getInt( RECOVER_TURNS );
 	}
 }
