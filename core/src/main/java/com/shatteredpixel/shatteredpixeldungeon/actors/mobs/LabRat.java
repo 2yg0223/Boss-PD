@@ -14,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.LabRatSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.Cutscene;
 import com.watabou.noosa.Camera;
 import com.watabou.noosa.Gizmo;
@@ -32,7 +33,8 @@ import com.watabou.utils.PointF;
  *    straight ahead 40%, each of the 2 diagonals next to it 20%, each of the 2 sides 10%
  *    (never backwards).
  *  - the picked cell has an obstacle (wall, statue): the rat takes 3 damage and is stunned for
- *    1-2 turns; the rest of its steps are dropped.
+ *    1-2 turns; the rest of its steps are dropped. Afterwards the old way is forgotten and the
+ *    next step goes in a new way picked among the ways it can go.
  *  - the hero is there: the hero takes 5 damage, the rat turns around (the way it goes is
  *    reversed) and its turn ends. It never attacks the hero otherwise.
  *  - a door is there: door mode. One ram per turn (the same ram as in the opening scene), 3 in
@@ -71,6 +73,9 @@ public class LabRat extends Mob {
 	//the way the rat is going: 0 = up, then clockwise in steps of 45 degrees (1 = up-right,
 	// 2 = right, 3 = down-right, 4 = down, 5 = down-left, 6 = left, 7 = up-left)
 	private int heading = 2;
+	//true after it bumped into an obstacle: the next step forgets the old way and picks a new
+	// one, among the ways it can actually go
+	private boolean rerollHeading = false;
 	private static final int[] DX = { 0, 1, 1, 1, 0, -1, -1, -1 };
 	private static final int[] DY = { -1, -1, 0, 1, 1, 1, 0, -1 };
 
@@ -99,6 +104,9 @@ public class LabRat extends Mob {
 
 		//after the opening scene: its own movement (the scene functions end the turn themselves)
 		if (!isAlive()) return super.act();
+		if (!BossHealthBar.isAssigned()) {
+			BossHealthBar.assignBoss( this );
+		}
 		if (paralysed > 0) {
 			spend( TICK );
 			return true;
@@ -187,6 +195,7 @@ public class LabRat extends Mob {
 		introRunning = false;
 		//it goes on in the direction it ran through the pink door
 		heading = 2;
+		BossHealthBar.assignBoss( this );
 		//the field of view is worked out again (with the broken doors), the rat shows only if seen
 		Dungeon.observe();
 		if (Camera.main != null && Dungeon.hero.sprite != null) {
@@ -294,6 +303,22 @@ public class LabRat extends Mob {
 		return (heading + turn + 8) % 8;
 	}
 
+	//A new way after an obstacle: the old way is forgotten and one of the ways it can go (a free
+	// cell, no wall/statue/door/char) is picked, all equally likely. Only if there is none, the
+	// normal random pick is used.
+	private int pickOpenHeading() {
+		int[] open = new int[8];
+		int n = 0;
+		for (int i = 0; i < 8; i++) {
+			int cell = pos + DX[i] + DY[i] * W;
+			if (Dungeon.level.passable[cell] && Actor.findChar( cell ) == null) {
+				open[n++] = i;
+			}
+		}
+		if (n == 0) return pickHeading();
+		return open[Random.Int( n )];
+	}
+
 	private static int headingOf( int dx, int dy ) {
 		for (int i = 0; i < 8; i++) {
 			if (DX[i] == dx && DY[i] == dy) return i;
@@ -320,7 +345,13 @@ public class LabRat extends Mob {
 			return;
 		}
 
-		final int h = pickHeading();
+		final int h;
+		if (rerollHeading) {
+			rerollHeading = false;
+			h = pickOpenHeading();
+		} else {
+			h = pickHeading();
+		}
 		final int target = pos + DX[h] + DY[h] * W;
 		Level level = Dungeon.level;
 
@@ -343,6 +374,8 @@ public class LabRat extends Mob {
 				if (isAlive()) {
 					Paralysis.prolong( this, Paralysis.class, (float)Random.IntRange( 1, 2 ) );
 				}
+				//after the stun it picks a new way (one it can go)
+				rerollHeading = true;
 				endTurn();
 			} );
 		} else {
@@ -573,6 +606,7 @@ public class LabRat extends Mob {
 
 	private static final String INTRO_DONE = "intro_done";
 	private static final String HEADING = "heading";
+	private static final String REROLL = "reroll_heading";
 	private static final String DOOR_CELL = "door_cell";
 	private static final String DOOR_FRONT = "door_front";
 	private static final String DOOR_DX = "door_dx";
@@ -585,6 +619,7 @@ public class LabRat extends Mob {
 		super.storeInBundle( bundle );
 		bundle.put( INTRO_DONE, introDone );
 		bundle.put( HEADING, heading );
+		bundle.put( REROLL, rerollHeading );
 		bundle.put( DOOR_CELL, doorCell );
 		bundle.put( DOOR_FRONT, doorFront );
 		bundle.put( DOOR_DX, doorDx );
@@ -598,6 +633,7 @@ public class LabRat extends Mob {
 		super.restoreFromBundle( bundle );
 		introDone = bundle.getBoolean( INTRO_DONE );
 		heading = bundle.contains( HEADING ) ? bundle.getInt( HEADING ) : 2;
+		rerollHeading = bundle.getBoolean( REROLL );
 		doorCell = bundle.contains( DOOR_CELL ) ? bundle.getInt( DOOR_CELL ) : -1;
 		doorFront = bundle.contains( DOOR_FRONT ) ? bundle.getInt( DOOR_FRONT ) : -1;
 		doorDx = bundle.getInt( DOOR_DX );
