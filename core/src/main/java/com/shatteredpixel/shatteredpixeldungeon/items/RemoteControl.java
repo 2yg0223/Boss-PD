@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.items;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
@@ -10,16 +11,20 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Knight;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Sword;
 import com.shatteredpixel.shatteredpixeldungeon.levels.BossShuffle;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
+import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndTextInput;
 import com.watabou.noosa.Game;
+import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Random;
 
 import java.util.ArrayList;
@@ -28,7 +33,8 @@ import java.util.ArrayList;
  * boss pd: the "controller" (black seal), the one test item ("test" seed only, instead of the
  * separate test items there were before). Using it opens two buttons:
  *  - Stats: fix the damage of the hero's melee hits / fix the hero's defense
- *  - Boss:  summon a boss / go to another floor
+ *  - Map:   summon a boss / go to another floor / mapping (light up the floor, like a Scroll of
+ *           Magic Mapping)
  * Nothing here spends a turn.
  */
 public class RemoteControl extends Item {
@@ -61,11 +67,11 @@ public class RemoteControl extends Item {
 
 		if (action.equals( AC_USE )) {
 			GameScene.show( new WndOptions( Messages.get( this, "title" ), Messages.get( this, "body" ),
-					Messages.get( this, "stats" ), Messages.get( this, "boss" ) ) {
+					Messages.get( this, "stats" ), Messages.get( this, "map" ) ) {
 				@Override
 				protected void onSelect( int index ) {
 					if (index == 0) showStats( hero );
-					else if (index == 1) showBoss( hero );
+					else if (index == 1) showMap( hero );
 				}
 			} );
 		}
@@ -137,17 +143,50 @@ public class RemoteControl extends Item {
 		}
 	}
 
-	//---- Boss ----
+	//---- Map ----
 
-	private void showBoss( final Hero hero ) {
-		GameScene.show( new WndOptions( Messages.get( this, "boss" ), Messages.get( this, "boss_body" ),
-				Messages.get( this, "summon" ), Messages.get( this, "warp" ) ) {
+	private void showMap( final Hero hero ) {
+		GameScene.show( new WndOptions( Messages.get( this, "map" ), Messages.get( this, "map_body" ),
+				Messages.get( this, "summon" ), Messages.get( this, "warp" ), Messages.get( this, "mapping" ) ) {
 			@Override
 			protected void onSelect( int index ) {
 				if (index == 0) showSummon();
 				else if (index == 1) showWarp();
+				else if (index == 2) mapFloor( hero );
 			}
 		} );
+	}
+
+	//Lights up the whole floor, the same as reading a Scroll of Magic Mapping (secret doors and
+	// traps included), without using up anything.
+	private void mapFloor( Hero hero ) {
+		Level level = Dungeon.level;
+		boolean noticed = false;
+
+		for (int i = 0; i < level.length(); i++) {
+			if (!level.discoverable[i]) continue;
+
+			level.mapped[i] = true;
+			int terr = level.map[i];
+			if ((Terrain.flags[terr] & Terrain.SECRET) != 0) {
+				level.discover( i );
+
+				if (level.heroFOV[i]) {
+					GameScene.discoverTile( i, terr );
+					ScrollOfMagicMapping.discover( i );
+					noticed = true;
+				}
+			}
+		}
+		GameScene.updateFog();
+
+		GLog.i( Messages.get( ScrollOfMagicMapping.class, "layout" ) );
+		if (noticed) {
+			Sample.INSTANCE.play( Assets.Sounds.SECRET );
+		}
+
+		SpellSprite.show( hero, SpellSprite.MAP );
+		Sample.INSTANCE.play( Assets.Sounds.READ );
 	}
 
 	private static final int MIN_DISTANCE = 4;
