@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.items.CardKey;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Boss3Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -640,6 +641,13 @@ public class LabRat extends Mob {
 	private static final String DOOR_DY = "door_dy";
 	private static final String DOOR_RAMS = "door_rams";
 	private static final String RECOVER_TURNS = "recover_turns";
+
+	@Override
+	public void die( Object cause ) {
+		//the card key (a temporary picture for now)
+		Dungeon.level.drop( new CardKey(), pos ).sprite.drop( pos );
+		super.die( cause );
+	}
 
 	@Override
 	public void storeInBundle( Bundle bundle ) {
