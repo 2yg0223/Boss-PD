@@ -116,6 +116,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TalismanOfForesi
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.TimekeepersHourglass;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
 import com.shatteredpixel.shatteredpixeldungeon.items.journal.Guidebook;
+import com.shatteredpixel.shatteredpixeldungeon.items.CardKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.CrystalKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.GoldenKey;
 import com.shatteredpixel.shatteredpixeldungeon.items.keys.IronKey;
@@ -158,6 +159,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWea
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Boss3Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -1277,6 +1279,12 @@ public class Hero extends Char {
 		}
 	}
 	
+	private boolean isOrangeDoor( int cell ) {
+		return Dungeon.level instanceof Boss3Level
+				&& cell == Boss3Level.ORANGE_DOOR
+				&& Dungeon.level.map[cell] == Terrain.LOCKED_DOOR;
+	}
+
 	private boolean actUnlock( HeroAction.Unlock action ) {
 		int doorCell = action.dst;
 		if (Dungeon.level.adjacent( pos, doorCell )) {
@@ -1289,6 +1297,11 @@ public class Hero extends Char {
 
 				//keys currently do not apply to sub-floors
 				hasKey = false;
+
+			} else if (isOrangeDoor( doorCell )) {
+
+				//boss pd: the orange door of the Lab Rat floor only opens with the card key
+				hasKey = belongings.getItem(CardKey.class) != null;
 
 			} else if (door == Terrain.LOCKED_DOOR
 					&& Notes.keyCount(new IronKey(Dungeon.depth)) > 0) {
@@ -2440,6 +2453,14 @@ public class Hero extends Char {
 				boolean hasKey = true;
 				if (Dungeon.branch != 0){
 					hasKey = false; //keys currently do not work in sub-floors
+				} else if (isOrangeDoor( doorCell )) {
+					CardKey card = belongings.getItem(CardKey.class);
+					hasKey = card != null;
+					if (hasKey) {
+						//the card key is used up
+						card.detach( belongings.backpack );
+						Level.set(doorCell, Terrain.DOOR);
+					}
 				} else if (door == Terrain.LOCKED_DOOR) {
 					hasKey = Notes.remove(new IronKey(Dungeon.depth));
 					if (hasKey) {
