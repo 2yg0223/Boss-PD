@@ -60,7 +60,10 @@ public class LabRat extends Mob {
 		//temporary values (the fight isn't made yet)
 		HP = HT = 100;
 		EXP = 0;
-		defenseSkill = 0;
+		//a fixed stat (floors will scale it later). It is twice the accuracy of a level 1 hero without any
+		// effects (10), so a plain hit lands 10/(2*20) = 25% of the time. A surprise attack or a paralysed
+		// rat has 0 evasion (Mob.defenseSkill), so those always hit.
+		defenseSkill = 20;
 
 		state = PASSIVE;
 
@@ -723,15 +726,6 @@ public class LabRat extends Mob {
 	private static final String DOOR_DY = "door_dy";
 	private static final String DOOR_RAMS = "door_rams";
 	private static final String RECOVER_TURNS = "recover_turns";
-
-	//Evasion is always twice the attacker's accuracy, so a plain hit lands one time in four however
-	// strong the hero gets (the hit roll is accuracy against evasion, so accuracy A against 2A hits
-	// A/(2*2A) = 25%). A surprise attack or a paralysed rat gives 0 (super), so those always hit.
-	@Override
-	public int defenseSkill( Char enemy ) {
-		if (super.defenseSkill( enemy ) == 0) return 0;
-		return 2 * enemy.attackSkill( this );
-	}
 
 	@Override
 	public void die( Object cause ) {
