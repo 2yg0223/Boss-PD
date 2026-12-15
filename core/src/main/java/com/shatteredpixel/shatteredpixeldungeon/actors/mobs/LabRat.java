@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
@@ -135,6 +136,10 @@ public class LabRat extends Mob {
 	private int regenCounter = 0;
 
 	private void regenerate() {
+		//no regeneration while it is paralysed by the anesthetic round (only that paralysis)
+		Paralysis para = buff( Paralysis.class );
+		if (para != null && para.unbreakable) return;
+
 		if (++regenCounter < REGEN_TURNS) return;
 		regenCounter = 0;
 		if (HP < HT) HP++;
