@@ -724,6 +724,15 @@ public class LabRat extends Mob {
 	private static final String DOOR_RAMS = "door_rams";
 	private static final String RECOVER_TURNS = "recover_turns";
 
+	//Evasion is always twice the attacker's accuracy, so a plain hit lands one time in four however
+	// strong the hero gets (the hit roll is accuracy against evasion, so accuracy A against 2A hits
+	// A/(2*2A) = 25%). A surprise attack or a paralysed rat gives 0 (super), so those always hit.
+	@Override
+	public int defenseSkill( Char enemy ) {
+		if (super.defenseSkill( enemy ) == 0) return 0;
+		return 2 * enemy.attackSkill( this );
+	}
+
 	@Override
 	public void die( Object cause ) {
 		//the card key (a temporary picture for now)
