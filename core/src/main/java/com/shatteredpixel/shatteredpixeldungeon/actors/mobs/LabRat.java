@@ -315,9 +315,21 @@ public class LabRat extends Mob {
 		float lost = 0;
 		int doors = 0;
 		Level level = Dungeon.level;
+
+		//the ways that lead on the shortest road to a door get more chance (the rest is scaled so that
+		// the chances still add up to 100 before walls are looked at)
+		boolean[] guide = doorGuide();
+		float[] start = new float[7];
+		float total = 0;
+		for (int i = 0; i < 7; i++) {
+			start[i] = base[i] * (guide[(heading + turns[i] + 8) % 8] ? GUIDE_BOOST : 1f);
+			total += start[i];
+		}
+
 		for (int i = 0; i < 7; i++) {
 			int h = (heading + turns[i] + 8) % 8;
 			int cell = pos + DX[h] + DY[h] * width();
+			base[i] = start[i] * 100f / total;
 			w[i] = base[i];
 			if (isDoor( cell )) {
 				door[i] = true;
@@ -346,16 +358,75 @@ public class LabRat extends Mob {
 	// cell, no wall/statue/door/char) is picked, all equally likely. Only if there is none, the
 	// normal random pick is used.
 	private int pickOpenHeading() {
+		boolean[] guide = doorGuide();
 		int[] open = new int[8];
+		float[] weight = new float[8];
+		float total = 0;
 		int n = 0;
 		for (int i = 0; i < 8; i++) {
 			int cell = pos + DX[i] + DY[i] * width();
 			if (Dungeon.level.passable[cell] && Actor.findChar( cell ) == null) {
-				open[n++] = i;
+				open[n] = i;
+				weight[n] = guide[i] ? GUIDE_BOOST : 1f;
+				total += weight[n];
+				n++;
 			}
 		}
 		if (n == 0) return pickHeading();
-		return open[Random.Int( n )];
+		float r = Random.Float( total );
+		for (int k = 0; k < n; k++) {
+			if (r < weight[k]) return open[k];
+			r -= weight[k];
+		}
+		return open[n - 1];
+	}
+
+	//how much more likely a way is that leads on the shortest road to a door it can break
+	private static final float GUIDE_BOOST = 4f;
+
+	//Which of the 8 ways are the first step of a shortest road to a door that can be broken.
+	// The road is searched from every such door outwards over the cells it can walk on.
+	private boolean[] doorGuide() {
+		boolean[] guide = new boolean[8];
+		Level level = Dungeon.level;
+		int w = width();
+		int len = level.length();
+
+		int[] dist = new int[len];
+		java.util.Arrays.fill( dist, -1 );
+		int[] queue = new int[len];
+		int head = 0, tail = 0;
+		for (int c = 0; c < len; c++) {
+			if (!isDoor( c )) continue;
+			//only doors with a way through (cells on both sides) can be broken
+			boolean through = (level.passable[c - 1] && level.passable[c + 1])
+					|| (c - w >= 0 && c + w < len && level.passable[c - w] && level.passable[c + w]);
+			if (!through) continue;
+			dist[c] = 0;
+			queue[tail++] = c;
+		}
+		if (tail == 0) return guide;
+
+		while (head < tail) {
+			int c = queue[head++];
+			int cx = c % w, cy = c / w;
+			for (int i = 0; i < 8; i++) {
+				int nx = cx + DX[i], ny = cy + DY[i];
+				if (nx < 0 || ny < 0 || nx >= w || ny >= level.height()) continue;
+				int n = nx + ny * w;
+				if (dist[n] != -1 || !level.passable[n]) continue;
+				dist[n] = dist[c] + 1;
+				queue[tail++] = n;
+			}
+		}
+
+		int here = dist[pos];
+		if (here <= 0) return guide;
+		for (int i = 0; i < 8; i++) {
+			int n = pos + DX[i] + DY[i] * w;
+			if (n >= 0 && n < len && dist[n] != -1 && dist[n] == here - 1) guide[i] = true;
+		}
+		return guide;
 	}
 
 	private static int headingOf( int dx, int dy ) {
