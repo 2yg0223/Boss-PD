@@ -50,8 +50,25 @@ public class Paralysis extends FlavourBuff {
 		}
 	}
 	
+	//boss pd: the paralysis of the paralytic dart can't be broken by damage
+	public boolean unbreakable = false;
+
+	private static final String UNBREAKABLE = "unbreakable";
+
+	@Override
+	public void storeInBundle( Bundle bundle ) {
+		super.storeInBundle( bundle );
+		bundle.put( UNBREAKABLE, unbreakable );
+	}
+
+	@Override
+	public void restoreFromBundle( Bundle bundle ) {
+		super.restoreFromBundle( bundle );
+		unbreakable = bundle.getBoolean( UNBREAKABLE );
+	}
+
 	public void processDamage( int damage ){
-		if (target == null) return;
+		if (target == null || unbreakable) return;
 		ParalysisResist resist = target.buff(ParalysisResist.class);
 		if (resist == null){
 			resist = Buff.affect(target, ParalysisResist.class);

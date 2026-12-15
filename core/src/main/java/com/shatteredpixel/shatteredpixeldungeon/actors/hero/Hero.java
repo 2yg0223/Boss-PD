@@ -1145,11 +1145,18 @@ public class Hero extends Char {
 	// so that the hero spends a turn even if the fail to pick up an item
 	public boolean waitOrPickup = false;
 
+	//boss pd: true if the cell is a desk (a statue for now) with an item on it that the hero stands next to
+	private boolean isDeskItem( int cell ) {
+		if (cell == pos || !Dungeon.level.adjacent( pos, cell )) return false;
+		int t = Dungeon.level.map[cell];
+		return (t == Terrain.STATUE || t == Terrain.STATUE_SP) && Dungeon.level.heaps.get( cell ) != null;
+	}
+
 	private boolean actPickUp( HeroAction.PickUp action ) {
 		int dst = action.dst;
-		if (pos == dst) {
+		if (pos == dst || isDeskItem( dst )) {
 			
-			Heap heap = Dungeon.level.heaps.get( pos );
+			Heap heap = Dungeon.level.heaps.get( dst );
 			if (heap != null) {
 				Item item = heap.peek();
 				if (item.doPickUp( this )) {
@@ -2009,7 +2016,12 @@ public class Hero extends Char {
 
 			curAction = new HeroAction.Mine( cell );
 
-		} else if (heap != null
+		} else if (heap != null && heap.type == Type.HEAP && isDeskItem( cell )) {
+
+			//boss pd: an item on a desk (statue, later altar) is taken from where the hero stands
+			curAction = new HeroAction.PickUp( cell );
+
+				} else if (heap != null
 				//moving to an item doesn't auto-pickup when enemies are near...
 				&& (visibleEnemies.size() == 0 || cell == pos ||
 				//...but only for standard heaps. Chests and similar open as normal.

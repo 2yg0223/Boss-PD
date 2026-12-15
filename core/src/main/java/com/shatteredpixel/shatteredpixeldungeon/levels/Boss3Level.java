@@ -4,7 +4,11 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.LabRat;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.ParalyticDart;
+import com.watabou.utils.PathFinder;
 import com.watabou.utils.Random;
+
+import java.util.ArrayList;
 
 /**
  * boss3 floor: the Lab Rat's laboratory. Caves look (for now).
@@ -198,6 +202,32 @@ public class Boss3Level extends BossArenaLevel {
 				}
 			}
 		}
+	}
+
+	//one paralytic dart in every room, on a statue (a desk) the hero can stand next to
+	@Override
+	protected void createItems() {
+		Random.pushGenerator( Dungeon.seedCurDepth() + 6 );
+		for (int room = 0; room < 4; room++) {
+			ArrayList<Integer> desks = new ArrayList<>();
+			for (int y = 0; y < ROOM_H; y++) {
+				for (int x = 0; x < ROOM_W; x++) {
+					int c = (ROOMS[room][0] + x) + (ROOMS[room][1] + y) * W;
+					if (map[c] != Terrain.STATUE) continue;
+					//only statues with a free floor cell next to them (diagonals count)
+					for (int n : PathFinder.NEIGHBOURS8) {
+						if (map[c + n] == Terrain.EMPTY) {
+							desks.add( c );
+							break;
+						}
+					}
+				}
+			}
+			if (!desks.isEmpty()) {
+				drop( new ParalyticDart(), Random.element( desks ) );
+			}
+		}
+		Random.popGenerator();
 	}
 
 	//the whole lab counts as the boss room
