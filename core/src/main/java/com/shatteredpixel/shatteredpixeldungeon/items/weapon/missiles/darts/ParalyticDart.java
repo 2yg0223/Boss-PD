@@ -21,6 +21,7 @@
 
 package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
@@ -32,6 +33,18 @@ public class ParalyticDart extends TippedDart {
 		image = ItemSpriteSheet.PARALYTIC_DART;
 	}
 	
+	//boss pd: it is used up when thrown: it leaves nothing behind (no dart that drops, no dart that
+	// sticks to the target, no leftover plain dart)
+	@Override
+	protected void onThrow( int cell ) {
+		Char enemy = Actor.findChar( cell );
+		if (enemy == null || enemy == curUser) {
+			parent = null;
+		} else if (!curUser.shoot( enemy, this )) {
+			parent = null;
+		}
+	}
+
 	@Override
 	public int proc( Char attacker, Char defender, int damage ) {
 		//when processing charged shot, only stun enemies
