@@ -24,7 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Anesthesia;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
 public class ParalyticDart extends TippedDart {
@@ -49,9 +49,8 @@ public class ParalyticDart extends TippedDart {
 	public int proc( Char attacker, Char defender, int damage ) {
 		//when processing charged shot, only stun enemies
 		if (!processingChargedShot || attacker.alignment != defender.alignment) {
-			//boss pd: always 8 turns, and damage doesn't break it
-			Paralysis para = Buff.prolong(defender, Paralysis.class, 8f);
-			para.unbreakable = true;
+			//boss pd: always 8 turns, and damage doesn't break it (see Anesthesia)
+			Buff.prolong(defender, Anesthesia.class, Anesthesia.DURATION);
 		}
 		return super.proc( attacker, defender, damage );
 	}
