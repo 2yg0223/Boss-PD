@@ -34,7 +34,7 @@ import com.watabou.utils.PointF;
  * Movement (after the opening scene), see act():
  *  - 4 actions per turn (it spends 4 turns in every turn). A step, a ram or a bump is one action.
  *    Every single step is picked at random relative to the way it is going, see pickHeading().
- *  - the picked cell has an obstacle (wall, statue): the rat takes 3 damage and is stunned for
+ *  - the picked cell has an obstacle (wall, statue): the rat takes 1 damage and is stunned for
  *    1-2 actions (the stun is counted in actions, so it is used up by the actions that are left,
  *    and what is left of the turn goes on after it). Afterwards the old way is forgotten and the
  *    next step goes in a new way picked among the ways it can go.
@@ -359,7 +359,7 @@ public class LabRat extends Mob {
 	private static final float BUMP_DEPTH = 0.5f;
 	private static final float BUMP_TIME = 0.08f;
 
-	private static final int OBSTACLE_DAMAGE = 3;
+	private static final int OBSTACLE_DAMAGE = 1;
 	private static final int HERO_DAMAGE = 5;
 
 	//actions in this turn: 4 normally; after a door: 1, 1, 2 and then 4 again
