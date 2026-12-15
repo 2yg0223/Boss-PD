@@ -292,19 +292,19 @@ public class LabRat extends Mob {
 	}
 
 	//the way of the next step, picked again for every step relative to the way it is going:
-	// ahead 40%, each diagonal 20%, each side 10%
+	// ahead 30%, each front diagonal 20%, each side 10%, each rear diagonal 5%, straight back 0%
 	// A way that leads into a wall/statue has half of its chance; the chance that is lost is not given
 	// to the other ways. A way into a door gets all the lost chance (shared if there are several doors).
 	// If the roll lands on a lost chance, it is rolled again.
 	private int pickHeading() {
-		final int[] turns = { 0, 1, -1, 2, -2 };
-		final float[] base = { 40, 20, 20, 10, 10 };
-		float[] w = new float[5];
-		boolean[] door = new boolean[5];
+		final int[] turns = { 0, 1, -1, 2, -2, 3, -3 };
+		final float[] base = { 30, 20, 20, 10, 10, 5, 5 };
+		float[] w = new float[7];
+		boolean[] door = new boolean[7];
 		float lost = 0;
 		int doors = 0;
 		Level level = Dungeon.level;
-		for (int i = 0; i < 5; i++) {
+		for (int i = 0; i < 7; i++) {
 			int h = (heading + turns[i] + 8) % 8;
 			int cell = pos + DX[h] + DY[h] * W;
 			w[i] = base[i];
@@ -317,13 +317,13 @@ public class LabRat extends Mob {
 			}
 		}
 		if (doors > 0) {
-			for (int i = 0; i < 5; i++) {
+			for (int i = 0; i < 7; i++) {
 				if (door[i]) w[i] += lost / doors;
 			}
 		}
 		while (true) {
 			float r = Random.Float( 100f );
-			for (int i = 0; i < 5; i++) {
+			for (int i = 0; i < 7; i++) {
 				if (r < w[i]) return (heading + turns[i] + 8) % 8;
 				r -= w[i];
 			}
