@@ -156,6 +156,17 @@ public class LabRat extends Mob {
 	private static final float RETURN_MIN_TIME = 0.15f;
 
 	private static final int W = Boss3Level.W;
+
+	//the width of the floor it is on (the rat can also be summoned on other floors)
+	private int width() {
+		return Dungeon.level.width();
+	}
+
+	//summoned by the test controller: no opening scene, it just starts running
+	public void skipIntro() {
+		introDone = true;
+		heading = 2;
+	}
 	//in front of the purple door (the corridor side), and in front of the pink door
 	private static final int PURPLE_FRONT = Boss3Level.PURPLE_DOOR + 1;
 	private static final int PINK_FRONT = Boss3Level.PINK_DOOR - 1;
@@ -227,14 +238,14 @@ public class LabRat extends Mob {
 
 		//a ram that breaks the door (it has onHit) ends on the other side of the door
 		final boolean crossing = onHit != null;
-		final int dx = Integer.signum( door % W - pos % W );
-		final int dy = Integer.signum( door / W - pos / W );
+		final int dx = Integer.signum( door % width() - pos % width() );
+		final int dy = Integer.signum( door / width() - pos / width() );
 		sprite.turnTo( pos, door );
 
 		final float size = DungeonTilemap.SIZE;
 		final PointF start = new PointF( sprite.x, sprite.y );
 		final PointF back = new PointF( start.x - dx * BACK_PIXELS, start.y - dy * BACK_PIXELS );
-		final PointF front = sprite.worldToCamera( door - dx - dy * W );
+		final PointF front = sprite.worldToCamera( door - dx - dy * width() );
 		final PointF hit = new PointF( front.x + dx * HIT_DEPTH * size, front.y + dy * HIT_DEPTH * size );
 		final PointF rest = sprite.worldToCamera( settle );
 
@@ -306,7 +317,7 @@ public class LabRat extends Mob {
 		Level level = Dungeon.level;
 		for (int i = 0; i < 7; i++) {
 			int h = (heading + turns[i] + 8) % 8;
-			int cell = pos + DX[h] + DY[h] * W;
+			int cell = pos + DX[h] + DY[h] * width();
 			w[i] = base[i];
 			if (isDoor( cell )) {
 				door[i] = true;
@@ -338,7 +349,7 @@ public class LabRat extends Mob {
 		int[] open = new int[8];
 		int n = 0;
 		for (int i = 0; i < 8; i++) {
-			int cell = pos + DX[i] + DY[i] * W;
+			int cell = pos + DX[i] + DY[i] * width();
 			if (Dungeon.level.passable[cell] && Actor.findChar( cell ) == null) {
 				open[n++] = i;
 			}
@@ -380,7 +391,7 @@ public class LabRat extends Mob {
 		} else {
 			h = pickHeading();
 		}
-		final int target = pos + DX[h] + DY[h] * W;
+		final int target = pos + DX[h] + DY[h] * width();
 		Level level = Dungeon.level;
 
 		Char other = Actor.findChar( target );
@@ -441,8 +452,8 @@ public class LabRat extends Mob {
 			return;
 		}
 
-		int dx = Integer.signum( at % W - pos % W );
-		int dy = Integer.signum( at / W - pos / W );
+		int dx = Integer.signum( at % width() - pos % width() );
+		int dy = Integer.signum( at / width() - pos / width() );
 		sprite.turnTo( pos, at );
 		final PointF start = sprite.worldToCamera( pos );
 		final float size = DungeonTilemap.SIZE;
@@ -473,15 +484,15 @@ public class LabRat extends Mob {
 
 		int dx = 0, dy = 0, front;
 		if (eastWest) {
-			int side = Integer.signum( pos % W - door % W );
+			int side = Integer.signum( pos % width() - door % width() );
 			if (side == 0) return false;
 			dx = -side;
 			front = door + side;
 		} else {
-			int side = Integer.signum( pos / W - door / W );
+			int side = Integer.signum( pos / width() - door / width() );
 			if (side == 0) return false;
 			dy = -side;
-			front = door + side * W;
+			front = door + side * width();
 		}
 		if (!level.passable[front]) return false;
 		Char there = Actor.findChar( front );
@@ -501,7 +512,7 @@ public class LabRat extends Mob {
 		doorRams++;
 		final boolean last = doorRams >= 3;
 
-		int beyond = door + doorDx + doorDy * W;
+		int beyond = door + doorDx + doorDy * width();
 		Char there = Actor.findChar( beyond );
 		final int settle = !last ? doorFront
 				: ((Dungeon.level.passable[beyond] && (there == null || there == this)) ? beyond : door);

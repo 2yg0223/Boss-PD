@@ -8,6 +8,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FixedDamage;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FixedDefense;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Knight;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.LabRat;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Sword;
 import com.shatteredpixel.shatteredpixeldungeon.levels.BossShuffle;
@@ -198,6 +199,7 @@ public class RemoteControl extends Item {
 		switch (slot) {
 			case 0:  return Messages.get( Knight.class, "name" );
 			case 1:  return Messages.get( Sword.class, "name" );
+			case 2:  return Messages.get( LabRat.class, "name" );
 			default: return "---";
 		}
 	}
@@ -206,6 +208,7 @@ public class RemoteControl extends Item {
 		switch (slot) {
 			case 0:  return new Knight();
 			case 1:  return new Sword();
+			case 2:  return new LabRat();
 			default: return null;
 		}
 	}
@@ -252,6 +255,11 @@ public class RemoteControl extends Item {
 		GameScene.add( boss );
 		//the Sword is already awake and hunting: show its health bar right away
 		if (boss instanceof Sword) {
+			BossHealthBar.assignBoss( boss );
+		}
+		//the Lab Rat has no opening scene here: it starts running at once, with its health bar
+		if (boss instanceof LabRat) {
+			((LabRat)boss).skipIntro();
 			BossHealthBar.assignBoss( boss );
 		}
 		GLog.p( Messages.get( this, "summoned" ) );
