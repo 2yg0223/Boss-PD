@@ -4,7 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
-import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.CardKey;
@@ -30,17 +30,19 @@ import com.watabou.utils.PointF;
  * The Lab Rat (boss3): a rat that got a huge speed from experiments and can't control it.
  *
  * Movement (after the opening scene), see act():
- *  - 3 cells per turn. Every single step is picked at random relative to the way it is going:
- *    straight ahead 40%, each of the 2 diagonals next to it 20%, each of the 2 sides 10%
- *    (never backwards).
+ *  - 4 actions per turn (it spends 4 turns in every turn). A step, a ram or a bump is one action.
+ *    Every single step is picked at random relative to the way it is going, see pickHeading().
  *  - the picked cell has an obstacle (wall, statue): the rat takes 3 damage and is stunned for
- *    1-2 turns; the rest of its steps are dropped. Afterwards the old way is forgotten and the
+ *    1-2 actions (the stun is counted in actions, so it is used up by the actions that are left,
+ *    and what is left of the turn goes on after it). Afterwards the old way is forgotten and the
  *    next step goes in a new way picked among the ways it can go.
  *  - the hero is there: the hero takes 5 damage, the rat turns around (the way it goes is
  *    reversed) and its turn ends. It never attacks the hero otherwise.
- *  - a door is there: door mode. One ram per turn (the same ram as in the opening scene), 3 in
- *    all; the 3rd breaks the door and the rat runs through it, then it is stunned for 3 turns.
- *    After that, 2 turns at 1 cell per turn, 1 turn at 2 cells per turn, then 3 again.
+ *  - a door is there: door mode. One ram per action (the same ram as in the opening scene), 3 in
+ *    all; the 3rd breaks the door and the rat runs through it, then it is stunned for 3 actions.
+ *    After that, 2 turns with 1 action, 1 turn with 2 actions, then 4 again.
+ *  - the paralysis of the paralytic dart is the one exception: it counts real turns (8), and the
+ *    rat does nothing at all in them.
  *
  * Opening scene (real time, nothing else acts until it ends), when the hero crosses the mint line:
  *  - the rat starts right in front of the purple door (in its room, out of sight)
@@ -89,8 +91,15 @@ public class LabRat extends Mob {
 	private int doorFront = -1;
 	private int doorDx = 0, doorDy = 0;
 	private int doorRams = 0;
-	//turns left of the slow-down after a door (3 = 1 cell, 1 cell, 2 cells, then normal)
+	//turns left of the slow-down after a door (3 = 1 action, 1 action, 2 actions, then normal)
 	private int recoverTurns = 0;
+
+	//actions it has in a turn, and how many are left in this one
+	private static final int ACTIONS = 4;
+	private int actionsLeft = 0;
+	//actions it is still stunned for (its own stuns are counted in actions, not in turns)
+	private int stunActions = 0;
+	private static final int DOOR_STUN_ACTIONS = 3;
 
 	@Override
 	protected boolean act() {
@@ -115,12 +124,48 @@ public class LabRat extends Mob {
 			spend( TICK );
 			return true;
 		}
-		if (doorCell != -1) {
-			doorTurn();
-		} else {
-			takeSteps( stepsThisTurn() );
-		}
+		actionsLeft = actionsThisTurn();
+		nextAction();
 		return false;
+	}
+
+	//Goes on with the next action of this turn (the action functions call it when they are done).
+	// Stunned actions are used up first.
+	private void nextAction() {
+		while (actionsLeft > 0 && stunActions > 0) {
+			stunActions--;
+			actionsLeft--;
+		}
+		if (stunActions <= 0) stunFx( false );
+		if (actionsLeft <= 0) {
+			endTurn();
+			return;
+		}
+		actionsLeft--;
+		if (doorCell != -1) {
+			doorAction();
+		} else {
+			moveAction();
+		}
+	}
+
+	private void stun( int actions ) {
+		stunActions = actions;
+		stunFx( true );
+	}
+
+	//the paralysed look while the rat is in its own stun
+	private void stunFx( boolean on ) {
+		if (sprite == null) return;
+		if (on) sprite.add( CharSprite.State.PARALYSED );
+		else if (paralysed <= 0) sprite.remove( CharSprite.State.PARALYSED );
+	}
+
+	//a stunned rat can be hit for sure, like a paralysed one
+	@Override
+	public int defenseSkill( Char enemy ) {
+		if (stunActions > 0) return 0;
+		return super.defenseSkill( enemy );
 	}
 
 	private boolean heroCrossedLine() {
@@ -296,13 +341,12 @@ public class LabRat extends Mob {
 
 	private static final int OBSTACLE_DAMAGE = 3;
 	private static final int HERO_DAMAGE = 5;
-	private static final float DOOR_STUN = 3f;
 
-	//cells it moves this turn: 3 normally; after a door: 1, 1, 2 and then 3 again
-	private int stepsThisTurn() {
-		int steps = recoverTurns >= 2 ? 1 : (recoverTurns == 1 ? 2 : 3);
+	//actions in this turn: 4 normally; after a door: 1, 1, 2 and then 4 again
+	private int actionsThisTurn() {
+		int n = recoverTurns >= 2 ? 1 : (recoverTurns == 1 ? 2 : ACTIONS);
 		if (recoverTurns > 0) recoverTurns--;
-		return steps;
+		return n;
 	}
 
 	//the way of the next step, picked again for every step relative to the way it is going:
@@ -452,12 +496,8 @@ public class LabRat extends Mob {
 		return (t == Terrain.LOCKED_DOOR || t == Terrain.DOOR) && cell != Boss3Level.ORANGE_DOOR;
 	}
 
-	private void takeSteps( final int left ) {
-		if (left <= 0) {
-			endTurn();
-			return;
-		}
-
+	//one action: a step (or a bump into something)
+	private void moveAction() {
 		final int h;
 		if (rerollHeading) {
 			rerollHeading = false;
@@ -477,23 +517,25 @@ public class LabRat extends Mob {
 			}, this::endTurn );
 		} else if (isDoor( target ) && startDoorMode( target )) {
 			//door mode starts with a ram right now
-			doorTurn();
+			doorAction();
 		} else if (other != null || !level.passable[target]) {
-			//an obstacle: damage and stun, and the turn is over
+			//an obstacle: damage and stun (the rest of the turn goes on after the stun)
 			bump( target, () -> {
 				damage( OBSTACLE_DAMAGE, this );
 				shakeSmall();
 			}, () -> {
-				if (isAlive()) {
-					Paralysis.prolong( this, Paralysis.class, (float)Random.IntRange( 1, 2 ) );
+				if (!isAlive()) {
+					endTurn();
+					return;
 				}
+				stun( Random.IntRange( 1, 2 ) );
 				//after the stun it picks a new way (one it can go)
 				rerollHeading = true;
-				endTurn();
+				nextAction();
 			} );
 		} else {
 			heading = h;
-			stepTo( target, () -> takeSteps( left - 1 ) );
+			stepTo( target, this::nextAction );
 		}
 	}
 
@@ -580,8 +622,8 @@ public class LabRat extends Mob {
 		return true;
 	}
 
-	//one turn of door mode: one ram (the 3rd one breaks the door and goes through it)
-	private void doorTurn() {
+	//one action of door mode: one ram (the 3rd one breaks the door and goes through it)
+	private void doorAction() {
 		final int door = doorCell;
 		doorRams++;
 		final boolean last = doorRams >= 3;
@@ -597,9 +639,9 @@ public class LabRat extends Mob {
 				doorCell = -1;
 				doorRams = 0;
 				recoverTurns = 3;
-				Paralysis.prolong( this, Paralysis.class, DOOR_STUN );
+				stun( DOOR_STUN_ACTIONS );
 			}
-			endTurn();
+			nextAction();
 		} );
 
 		//first get in line, right in front of the door (it is next to it, maybe diagonally)
@@ -726,6 +768,7 @@ public class LabRat extends Mob {
 	private static final String DOOR_DY = "door_dy";
 	private static final String DOOR_RAMS = "door_rams";
 	private static final String RECOVER_TURNS = "recover_turns";
+	private static final String STUN_ACTIONS = "stun_actions";
 
 	@Override
 	public void die( Object cause ) {
@@ -746,6 +789,7 @@ public class LabRat extends Mob {
 		bundle.put( DOOR_DY, doorDy );
 		bundle.put( DOOR_RAMS, doorRams );
 		bundle.put( RECOVER_TURNS, recoverTurns );
+		bundle.put( STUN_ACTIONS, stunActions );
 	}
 
 	@Override
@@ -760,5 +804,6 @@ public class LabRat extends Mob {
 		doorDy = bundle.getInt( DOOR_DY );
 		doorRams = bundle.getInt( DOOR_RAMS );
 		recoverTurns = bundle.getInt( RECOVER_TURNS );
+		stunActions = bundle.getInt( STUN_ACTIONS );
 	}
 }
