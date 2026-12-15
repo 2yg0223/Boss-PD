@@ -224,7 +224,7 @@ public class Boss3Level extends BossArenaLevel {
 				}
 			}
 			if (!desks.isEmpty()) {
-				drop( new ParalyticDart(), Random.element( desks ) );
+				drop( new ParalyticDart().quantity( 1 ), Random.element( desks ) );
 			}
 		}
 		Random.popGenerator();
