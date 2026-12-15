@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 
 /**
@@ -13,6 +14,16 @@ public class Anesthesia extends Paralysis {
 	//damage doesn't break it
 	@Override
 	public void processDamage( int damage ) {
+	}
+
+	//when it is over, the aftereffect begins
+	@Override
+	public void detach() {
+		Char ch = target;
+		super.detach();
+		if (ch != null && ch.isAlive()) {
+			Buff.prolong( ch, Aftereffect.class, Aftereffect.DURATION );
+		}
 	}
 
 	@Override

@@ -4,6 +4,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Aftereffect;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Anesthesia;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
@@ -131,15 +132,19 @@ public class LabRat extends Mob {
 		return false;
 	}
 
-	//natural regeneration: 1 HP every 3 turns
-	private static final int REGEN_TURNS = 3;
+	//natural regeneration: 1 HP every turn (every 3 turns in the aftereffect, none in the anesthesia)
+	private static final int REGEN_TURNS = 1;
+	private static final int REGEN_TURNS_AFTEREFFECT = 3;
+	//the aftereffect makes it 33% slower
+	private static final float AFTEREFFECT_SPEED = 0.67f;
 	private int regenCounter = 0;
 
 	private void regenerate() {
 		//no regeneration while it is paralysed by the anesthetic round (only that paralysis)
 		if (buff( Anesthesia.class ) != null) return;
 
-		if (++regenCounter < REGEN_TURNS) return;
+		int turns = buff( Aftereffect.class ) != null ? REGEN_TURNS_AFTEREFFECT : REGEN_TURNS;
+		if (++regenCounter < turns) return;
 		regenCounter = 0;
 		if (HP < HT) HP++;
 	}
@@ -361,8 +366,19 @@ public class LabRat extends Mob {
 	private int actionsThisTurn() {
 		int n = recoverTurns >= 2 ? 1 : (recoverTurns == 1 ? 2 : ACTIONS);
 		if (recoverTurns > 0) recoverTurns--;
+
+		//in the aftereffect it has 33% fewer actions; the part that is left over is kept for the next turn
+		if (buff( Aftereffect.class ) != null) {
+			float actions = n * AFTEREFFECT_SPEED + actionCarry;
+			n = (int)actions;
+			actionCarry = actions - n;
+		} else {
+			actionCarry = 0f;
+		}
 		return n;
 	}
+
+	private float actionCarry = 0f;
 
 	//the way of the next step, picked again for every step relative to the way it is going:
 	// ahead 30%, each front diagonal 20%, each side 10%, each rear diagonal 5%, straight back 0%
