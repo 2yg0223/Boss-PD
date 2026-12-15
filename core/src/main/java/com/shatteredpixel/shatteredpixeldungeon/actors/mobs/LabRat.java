@@ -60,7 +60,7 @@ public class LabRat extends Mob {
 		spriteClass = LabRatSprite.class;
 
 		//temporary values (the fight isn't made yet)
-		HP = HT = 100;
+		HP = HT = 50;
 		EXP = 0;
 		//a fixed stat (floors will scale it later). It is twice the accuracy of a level 1 hero without any
 		// effects (10), so a plain hit lands 10/(2*20) = 25% of the time. A surprise attack or a paralysed
@@ -120,6 +120,7 @@ public class LabRat extends Mob {
 		if (!BossHealthBar.isAssigned()) {
 			BossHealthBar.assignBoss( this );
 		}
+		regenerate();
 		if (paralysed > 0) {
 			spend( TICK );
 			return true;
@@ -127,6 +128,16 @@ public class LabRat extends Mob {
 		actionsLeft = actionsThisTurn();
 		nextAction();
 		return false;
+	}
+
+	//natural regeneration: 1 HP every 3 turns
+	private static final int REGEN_TURNS = 3;
+	private int regenCounter = 0;
+
+	private void regenerate() {
+		if (++regenCounter < REGEN_TURNS) return;
+		regenCounter = 0;
+		if (HP < HT) HP++;
 	}
 
 	//Goes on with the next action of this turn (the action functions call it when they are done).
@@ -769,6 +780,7 @@ public class LabRat extends Mob {
 	private static final String DOOR_RAMS = "door_rams";
 	private static final String RECOVER_TURNS = "recover_turns";
 	private static final String STUN_ACTIONS = "stun_actions";
+	private static final String REGEN_COUNTER = "regen_counter";
 
 	@Override
 	public void die( Object cause ) {
@@ -790,6 +802,7 @@ public class LabRat extends Mob {
 		bundle.put( DOOR_RAMS, doorRams );
 		bundle.put( RECOVER_TURNS, recoverTurns );
 		bundle.put( STUN_ACTIONS, stunActions );
+		bundle.put( REGEN_COUNTER, regenCounter );
 	}
 
 	@Override
@@ -805,5 +818,6 @@ public class LabRat extends Mob {
 		doorRams = bundle.getInt( DOOR_RAMS );
 		recoverTurns = bundle.getInt( RECOVER_TURNS );
 		stunActions = bundle.getInt( STUN_ACTIONS );
+		regenCounter = bundle.getInt( REGEN_COUNTER );
 	}
 }
