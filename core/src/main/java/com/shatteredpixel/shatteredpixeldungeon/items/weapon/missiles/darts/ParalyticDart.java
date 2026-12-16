@@ -33,6 +33,17 @@ public class ParalyticDart extends TippedDart {
 		image = ItemSpriteSheet.PARALYTIC_DART;
 	}
 	
+	//boss pd: it does no damage when it hits, only the anesthesia
+	@Override
+	public int min( int lvl ) {
+		return 0;
+	}
+
+	@Override
+	public int max( int lvl ) {
+		return 0;
+	}
+
 	//boss pd: only the description (no tier, strength, accuracy or durability text of a thrown weapon)
 	@Override
 	public String info() {

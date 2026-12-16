@@ -6,6 +6,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Aftereffect;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Anesthesia;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RatStun;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
@@ -152,9 +154,15 @@ public class LabRat extends Mob {
 	//Goes on with the next action of this turn (the action functions call it when they are done).
 	// Stunned actions are used up first.
 	private void nextAction() {
-		while (actionsLeft > 0 && stunActions > 0) {
+		if (actionsLeft > 0 && stunActions > 0) {
+			//a stunned action takes a moment, so that the paralysis can be seen
 			stunActions--;
 			actionsLeft--;
+			later( STUN_ACTION_TIME, () -> {
+				if (stunActions <= 0) stunFx( false );
+				nextAction();
+			} );
+			return;
 		}
 		if (stunActions <= 0) stunFx( false );
 		if (actionsLeft <= 0) {
@@ -174,11 +182,20 @@ public class LabRat extends Mob {
 		stunFx( true );
 	}
 
-	//the paralysed look while the rat is in its own stun
+	private static final float STUN_ACTION_TIME = 0.3f;
+
+	//the paralysis buff (icon and look) shows the rat's own stun
 	private void stunFx( boolean on ) {
-		if (sprite == null) return;
-		if (on) sprite.add( CharSprite.State.PARALYSED );
-		else if (paralysed <= 0) sprite.remove( CharSprite.State.PARALYSED );
+		if (on) {
+			Buff.affect( this, RatStun.class );
+		} else {
+			RatStun stun = buff( RatStun.class );
+			if (stun != null) stun.detach();
+		}
+	}
+
+	public int stunActionsLeft() {
+		return stunActions;
 	}
 
 	//a stunned rat can be hit for sure, like a paralysed one
