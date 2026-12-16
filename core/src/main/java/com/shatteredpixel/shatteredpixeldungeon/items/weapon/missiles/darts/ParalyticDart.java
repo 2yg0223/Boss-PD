@@ -33,6 +33,12 @@ public class ParalyticDart extends TippedDart {
 		image = ItemSpriteSheet.PARALYTIC_DART;
 	}
 	
+	//boss pd: only the description (no tier, strength, accuracy or durability text of a thrown weapon)
+	@Override
+	public String info() {
+		return desc();
+	}
+
 	//boss pd: it is used up when thrown: it leaves nothing behind (no dart that drops, no dart that
 	// sticks to the target, no leftover plain dart)
 	@Override
