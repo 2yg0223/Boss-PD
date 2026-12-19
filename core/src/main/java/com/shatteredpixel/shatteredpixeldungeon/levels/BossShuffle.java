@@ -14,7 +14,41 @@ import com.watabou.utils.Random;
 public class BossShuffle {
 
 	//number of boss floors in a run (temporary: the 5 vanilla bosses)
+	// = number of sets, as every boss comes with its own set of floors
 	public static final int BOSS_COUNT = 5;
+
+	//Floors come in sets of 3 that belong together: clear -> reward -> boss.
+	// (the hint and the counter item given in a set are for the boss of that same set)
+	// Inside a set the hero can walk freely between its floors. The way up from the clear
+	// floor (back to the boss floor of the previous set) stays open only until the hero has
+	// made the choice there (see ClearLevel), so sets don't connect backwards after that.
+	//The depth stays the plain floor number: 0 = start floor, then
+	// 1,2,3 = set 1 (clear, reward, boss), 4,5,6 = set 2, ... up to TOTAL_FLOORS.
+	public static final int SET_SIZE = 3;
+	public static final int ROLE_CLEAR = 0;
+	public static final int ROLE_REWARD = 1;
+	public static final int ROLE_BOSS = 2;
+	public static final int TOTAL_FLOORS = BOSS_COUNT * SET_SIZE;
+
+	//true for the floors that belong to a set (not the start floor, not the dead end)
+	public static boolean isSetFloor( int depth ) {
+		return depth >= 1 && depth <= TOTAL_FLOORS;
+	}
+
+	//number of the set (1-based) the floor belongs to; 0 for floors outside the sets
+	public static int setOf( int depth ) {
+		return isSetFloor( depth ) ? (depth - 1) / SET_SIZE + 1 : 0;
+	}
+
+	//ROLE_BOSS / ROLE_CLEAR / ROLE_REWARD; -1 for floors outside the sets
+	public static int roleOf( int depth ) {
+		return isSetFloor( depth ) ? (depth - 1) % SET_SIZE : -1;
+	}
+
+	//the depth of the given floor of a set (setNumber is 1-based)
+	public static int depthOf( int setNumber, int role ) {
+		return (setNumber - 1) * SET_SIZE + role + 1;
+	}
 
 	//false: boss floors are generated with no mobs at all (no bosses, no NPCs),
 	//and with their exits already open, so that the floor order can be tested.
@@ -93,9 +127,21 @@ public class BossShuffle {
 		return true;
 	}
 
-	//depth is 1-based: depth 1 is the first boss floor
+	//depth is 1-based, see the sets above. Only valid for floors of a set (isSetFloor)
 	public static Level levelForDepth( int depth ) {
-		switch (order()[depth - 1]) {
+		switch (roleOf( depth )) {
+			case ROLE_CLEAR:
+				return new ClearLevel();
+			case ROLE_REWARD:
+				return new RewardLevel();
+			default:
+				return bossLevelOfSet( setOf( depth ) );
+		}
+	}
+
+	//the boss floor of the given set (1-based); the bosses of the sets are in the shuffled order
+	public static Level bossLevelOfSet( int setNumber ) {
+		switch (order()[setNumber - 1]) {
 			//all five floors share Tengu's phase-2 room (BossArenaLevel),
 			// each with the look of a region: sewers, prison, caves, city, demon halls
 			case 0: default:

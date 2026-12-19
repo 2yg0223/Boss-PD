@@ -311,11 +311,12 @@ public class Dungeon {
 		if (branch == 0 && depth == 0) {
 			//floor 0: the start room
 			level = new StartLevel();
-		} else if (branch == 0 && depth >= 1 && depth <= BossShuffle.BOSS_COUNT) {
-			//boss-only dungeon: every floor is a boss floor, in a seed-shuffled order
+		} else if (branch == 0 && BossShuffle.isSetFloor(depth)) {
+			//boss-only dungeon: floors come in sets of 3 (boss, clear, reward),
+			// and the bosses of the sets are in a seed-shuffled order
 			level = BossShuffle.levelForDepth(depth);
-		} else if (branch == 0 && depth > BossShuffle.BOSS_COUNT) {
-			//no regular floors: past the last boss floor there is only a dead end
+		} else if (branch == 0 && depth > BossShuffle.TOTAL_FLOORS) {
+			//no regular floors: past the last set there is only a dead end
 			level = new DeadEndLevel();
 		} else if (branch == 0) {
 			switch (depth) {
@@ -459,8 +460,8 @@ public class Dungeon {
 	}
 	
 	public static boolean bossLevel( int depth ) {
-		//every floor of the boss-only dungeon is a boss floor
-		if (depth >= 1 && depth <= BossShuffle.BOSS_COUNT) return true;
+		//in the boss-only dungeon only the first floor of each set (boss, clear, reward) is a boss floor
+		if (BossShuffle.isSetFloor( depth )) return BossShuffle.roleOf( depth ) == BossShuffle.ROLE_BOSS;
 
 		return depth == 5 || depth == 10 || depth == 15 || depth == 20 || depth == 25;
 	}

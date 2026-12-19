@@ -265,9 +265,10 @@ public class RemoteControl extends Item {
 		GLog.p( Messages.get( this, "summoned" ) );
 	}
 
-	//0 = start floor, 1..BOSS_COUNT = boss floors, BOSS_COUNT+1 = the dead end after them
+	//0 = start floor, 1..TOTAL_FLOORS = the floors of the sets (clear, reward, boss each),
+	// TOTAL_FLOORS+1 = the dead end after them
 	private static int lastFloor() {
-		return BossShuffle.BOSS_COUNT + 1;
+		return BossShuffle.TOTAL_FLOORS + 1;
 	}
 
 	//Moves the hero at once to the chosen floor (to its way in).
