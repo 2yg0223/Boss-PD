@@ -54,6 +54,10 @@ public class BossShuffle {
 	//and with their exits already open, so that the floor order can be tested.
 	public static final boolean SPAWN_MOBS = false;
 
+	//false: no level feelings (chasm, water, grass, dark, large, traps, secrets, and the ones
+	// from trinkets) on any floor. Set to true to bring the random feelings back.
+	public static final boolean LEVEL_FEELINGS = false;
+
 	//true: the order of the boss floors is shuffled per seed.
 	//false (for now): the floors always come in order, boss1, boss2, ... boss5, whatever the seed.
 	public static final boolean SHUFFLE_ORDER = false;

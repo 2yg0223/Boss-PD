@@ -195,17 +195,13 @@ public class MenuPane extends Component {
 		depthText.scale.set(PixelScene.align(0.67f));
 		depthLabel.scale.set(PixelScene.align(0.67f));
 
-		//the number sits right of the stairs icon, so the whole depth display
-		// moves to the left by the width of the number
-		float shift = depthText.width() + 1;
-
-		depthIcon.x = btnJournal.left() - 7 - shift + (7 - depthIcon.width())/2f - 0.1f;
+		depthIcon.x = btnJournal.left() - 7 + (7 - depthIcon.width())/2f - 0.1f;
 		depthIcon.y = y+8;
 		PixelScene.align(depthIcon);
 
-		//number: right of the icon, vertically centered on it
-		depthText.x = depthIcon.x + depthIcon.width() + 1;
-		depthText.y = depthIcon.y + (depthIcon.height() - depthText.height())/2f;
+		//number: above the icon, centered on it
+		depthText.x = depthIcon.x + (depthIcon.width() - depthText.width())/2f;
+		depthText.y = depthIcon.y - depthText.height();
 		PixelScene.align(depthText);
 
 		//label: under the icon, where the number used to be
@@ -213,13 +209,14 @@ public class MenuPane extends Component {
 		depthLabel.y = depthIcon.y + depthIcon.height();
 		PixelScene.align(depthLabel);
 
-		float buttonLeft = Math.min(depthIcon.x, depthLabel.x);
-		float buttonRight = Math.max(depthText.x + depthText.width(), depthLabel.x + depthLabel.width());
-		depthButton.setRect(buttonLeft, depthIcon.y, buttonRight - buttonLeft, depthIcon.height() + depthLabel.height());
+		float buttonLeft = Math.min(Math.min(depthIcon.x, depthText.x), depthLabel.x);
+		float buttonRight = Math.max(Math.max(depthIcon.x + depthIcon.width(), depthText.x + depthText.width()),
+				depthLabel.x + depthLabel.width());
+		depthButton.setRect(buttonLeft, depthText.y, buttonRight - buttonLeft,
+				depthLabel.y + depthLabel.height() - depthText.y);
 
 		if (challengeIcon != null){
-			//keeps its place next to the depth display, so it moves left as well
-			challengeIcon.x = btnJournal.left() - 14 - shift + (7 - challengeIcon.width())/2f - 0.1f;
+			challengeIcon.x = btnJournal.left() - 14 + (7 - challengeIcon.width())/2f - 0.1f;
 			challengeIcon.y = depthIcon.y;
 			PixelScene.align(challengeIcon);
 
