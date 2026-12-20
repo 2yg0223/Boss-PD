@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
+import com.shatteredpixel.shatteredpixeldungeon.levels.BossShuffle;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -52,7 +53,8 @@ public class MenuPane extends Component {
 	private Image bg;
 
 	private Image depthIcon;
-	private BitmapText depthText;
+	private BitmapText depthText;   //number of the set, right of the icon
+	private BitmapText depthLabel;  //boss / clear / reward, under the icon
 	private Button depthButton;
 
 	private Image challengeIcon;
@@ -88,10 +90,17 @@ public class MenuPane extends Component {
 		depthIcon = Icons.get(Dungeon.level.feeling);
 		add(depthIcon);
 
-		depthText = new BitmapText( Integer.toString( Dungeon.depth ), PixelScene.pixelFont);
+		//the number is the number of the set the floor belongs to (floors outside the sets keep their depth)
+		int shownNumber = BossShuffle.isSetFloor( Dungeon.depth ) ? BossShuffle.setOf( Dungeon.depth ) : Dungeon.depth;
+		depthText = new BitmapText( Integer.toString( shownNumber ), PixelScene.pixelFont);
 		depthText.hardlight( 0xCACFC2 );
 		depthText.measure();
 		add( depthText );
+
+		depthLabel = new BitmapText( depthLabelText(), PixelScene.pixelFont);
+		depthLabel.hardlight( 0xCACFC2 );
+		depthLabel.measure();
+		add( depthLabel );
 
 		depthButton = new Button(){
 			@Override
@@ -183,19 +192,34 @@ public class MenuPane extends Component {
 
 		btnJournal.setPos( btnMenu.left() - btnJournal.width() + 2, y );
 
-		depthIcon.x = btnJournal.left() - 7 + (7 - depthIcon.width())/2f - 0.1f;
+		depthText.scale.set(PixelScene.align(0.67f));
+		depthLabel.scale.set(PixelScene.align(0.67f));
+
+		//the number sits right of the stairs icon, so the whole depth display
+		// moves to the left by the width of the number
+		float shift = depthText.width() + 1;
+
+		depthIcon.x = btnJournal.left() - 7 - shift + (7 - depthIcon.width())/2f - 0.1f;
 		depthIcon.y = y+8;
 		PixelScene.align(depthIcon);
 
-		depthText.scale.set(PixelScene.align(0.67f));
-		depthText.x = depthIcon.x + (depthIcon.width() - depthText.width())/2f;
-		depthText.y = depthIcon.y + depthIcon.height();
+		//number: right of the icon, vertically centered on it
+		depthText.x = depthIcon.x + depthIcon.width() + 1;
+		depthText.y = depthIcon.y + (depthIcon.height() - depthText.height())/2f;
 		PixelScene.align(depthText);
 
-		depthButton.setRect(depthIcon.x, depthIcon.y, depthIcon.width(), depthIcon.height() + depthText.height());
+		//label: under the icon, where the number used to be
+		depthLabel.x = depthIcon.x + (depthIcon.width() - depthLabel.width())/2f;
+		depthLabel.y = depthIcon.y + depthIcon.height();
+		PixelScene.align(depthLabel);
+
+		float buttonLeft = Math.min(depthIcon.x, depthLabel.x);
+		float buttonRight = Math.max(depthText.x + depthText.width(), depthLabel.x + depthLabel.width());
+		depthButton.setRect(buttonLeft, depthIcon.y, buttonRight - buttonLeft, depthIcon.height() + depthLabel.height());
 
 		if (challengeIcon != null){
-			challengeIcon.x = btnJournal.left() - 14 + (7 - challengeIcon.width())/2f - 0.1f;
+			//keeps its place next to the depth display, so it moves left as well
+			challengeIcon.x = btnJournal.left() - 14 - shift + (7 - challengeIcon.width())/2f - 0.1f;
 			challengeIcon.y = depthIcon.y;
 			PixelScene.align(challengeIcon);
 
@@ -209,6 +233,20 @@ public class MenuPane extends Component {
 
 		danger.setPos( x + WIDTH - danger.width(), y + bg.height + 1 );
 		danger.setSize( camera.width - danger.width(), danger.height());
+	}
+
+	//text under the depth icon: which floor of its set this is (nothing outside the sets)
+	private static String depthLabelText() {
+		switch (BossShuffle.roleOf( Dungeon.depth )) {
+			case BossShuffle.ROLE_BOSS:
+				return "boss";
+			case BossShuffle.ROLE_CLEAR:
+				return "clear";
+			case BossShuffle.ROLE_REWARD:
+				return "reward";
+			default:
+				return "";
+		}
 	}
 
 	public void pickup(Item item, int cell) {
