@@ -265,24 +265,20 @@ public class RemoteControl extends Item {
 		GLog.p( Messages.get( this, "summoned" ) );
 	}
 
-	//0 = start floor, 1..TOTAL_FLOORS = the floors of the sets (clear, reward, boss each),
-	// TOTAL_FLOORS+1 = the dead end after them
-	private static int lastFloor() {
-		return BossShuffle.TOTAL_FLOORS + 1;
-	}
-
-	//Moves the hero at once to the chosen floor (to its way in).
+	//The list is made of the sets (1..BOSS_COUNT). Moves the hero at once to the clear floor
+	// of the chosen set (to its way in).
 	private void showWarp() {
-		String[] names = new String[lastFloor() + 1];
-		for (int d = 0; d <= lastFloor(); d++) {
-			names[d] = Messages.get( this, "floor", d );
-			if (d == Dungeon.depth) names[d] += " " + Messages.get( this, "here" );
+		String[] names = new String[BossShuffle.BOSS_COUNT];
+		for (int i = 0; i < names.length; i++) {
+			int setNumber = i + 1;
+			names[i] = Messages.get( this, "set", setNumber );
+			if (setNumber == BossShuffle.setOf( Dungeon.depth )) names[i] += " " + Messages.get( this, "here" );
 		}
 
 		GameScene.show( new WndOptions( Messages.get( this, "warp" ), Messages.get( this, "warp_body" ), names ) {
 			@Override
 			protected void onSelect( int index ) {
-				warp( index );
+				warp( BossShuffle.depthOf( index + 1, BossShuffle.ROLE_CLEAR ) );
 			}
 		} );
 	}
