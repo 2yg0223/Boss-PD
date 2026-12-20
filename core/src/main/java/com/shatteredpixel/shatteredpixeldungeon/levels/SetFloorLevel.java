@@ -43,7 +43,7 @@ public abstract class SetFloorLevel extends Level {
 		//floor at x 1..w, y 2..h+1; the stairs sit in the wall rows right above and below it
 		setSize( w + 2, h + 4 );
 		Painter.fill( this, 0, 0, w + 2, h + 4, Terrain.WALL );
-		Painter.fill( this, 1, 2, w, h, Terrain.EMPTY );
+		paintFloor( w, h );
 
 		int cx = (w + 2) / 2;
 
@@ -56,6 +56,14 @@ public abstract class SetFloorLevel extends Level {
 		map[exit] = Terrain.EXIT;
 
 		return true;
+	}
+
+	//paints the floor of the room (the map is all wall at this point). It must keep the cells
+	// right above the middle of the first floor row (x = (w + 2) / 2, y = 2) and right below the
+	// middle of the last one (y = h + 1) as floor, because the stairs are in the wall next to them.
+	// The default is a plain rectangle; a floor can override this to give the room another shape.
+	protected void paintFloor( int w, int h ) {
+		Painter.fill( this, 1, 2, w, h, Terrain.EMPTY );
 	}
 
 	@Override
