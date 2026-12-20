@@ -53,8 +53,9 @@ public class MenuPane extends Component {
 	private Image bg;
 
 	private Image depthIcon;
-	private BitmapText depthText;   //number of the set, right of the icon
-	private BitmapText depthLabel;  //boss / clear / reward, under the icon
+	private BitmapText depthText;   //number of the set, on top of the icon
+	private BitmapText depthLabel;  //BOSS / CLEAR / REWARD, under the icon
+	private float labelRefWidth;    //width of the longest label (REWARD) at scale 1
 	private Button depthButton;
 
 	private Image challengeIcon;
@@ -101,6 +102,12 @@ public class MenuPane extends Component {
 		depthLabel.hardlight( 0xCACFC2 );
 		depthLabel.measure();
 		add( depthLabel );
+
+		//the longest label (REWARD) decides where the depth display goes, so that the stairs
+		// icon stays at the same place whatever the label says
+		BitmapText longest = new BitmapText( "REWARD", PixelScene.pixelFont);
+		longest.measure();
+		labelRefWidth = longest.width();
 
 		depthButton = new Button(){
 			@Override
@@ -192,16 +199,23 @@ public class MenuPane extends Component {
 
 		btnJournal.setPos( btnMenu.left() - btnJournal.width() + 2, y );
 
-		depthText.scale.set(PixelScene.align(0.67f));
-		depthLabel.scale.set(PixelScene.align(0.67f));
+		float labelScale = PixelScene.align(0.67f);
+		depthText.scale.set(labelScale);
+		depthLabel.scale.set(labelScale);
 
-		depthIcon.x = btnJournal.left() - 7 + (7 - depthIcon.width())/2f - 0.1f;
+		//The longest label (REWARD) ends right where the journal button starts; the middle of
+		// that label is where the icon goes. So the icon always stays at the same place, and
+		// shorter labels are centered under it.
+		float refWidth = labelRefWidth * labelScale;
+		float centerX = btnJournal.left() - refWidth/2f;
+
+		depthIcon.x = centerX - depthIcon.width()/2f;
 		depthIcon.y = y+8;
 		PixelScene.align(depthIcon);
 
-		//number: above the icon, centered on it
+		//number: stamped in the middle of the icon (added after the icon, so it is drawn over it)
 		depthText.x = depthIcon.x + (depthIcon.width() - depthText.width())/2f;
-		depthText.y = depthIcon.y - depthText.height();
+		depthText.y = depthIcon.y + (depthIcon.height() - depthText.height())/2f;
 		PixelScene.align(depthText);
 
 		//label: under the icon, where the number used to be
@@ -209,14 +223,14 @@ public class MenuPane extends Component {
 		depthLabel.y = depthIcon.y + depthIcon.height();
 		PixelScene.align(depthLabel);
 
-		float buttonLeft = Math.min(Math.min(depthIcon.x, depthText.x), depthLabel.x);
-		float buttonRight = Math.max(Math.max(depthIcon.x + depthIcon.width(), depthText.x + depthText.width()),
-				depthLabel.x + depthLabel.width());
-		depthButton.setRect(buttonLeft, depthText.y, buttonRight - buttonLeft,
-				depthLabel.y + depthLabel.height() - depthText.y);
+		float buttonLeft = Math.min(depthIcon.x, depthLabel.x);
+		float buttonRight = Math.max(depthIcon.x + depthIcon.width(), depthLabel.x + depthLabel.width());
+		depthButton.setRect(buttonLeft, depthIcon.y, buttonRight - buttonLeft,
+				depthIcon.height() + depthLabel.height());
 
 		if (challengeIcon != null){
-			challengeIcon.x = btnJournal.left() - 14 + (7 - challengeIcon.width())/2f - 0.1f;
+			//next to the depth display: one slot to the left of where the REWARD label starts
+			challengeIcon.x = centerX - refWidth/2f - 7 + (7 - challengeIcon.width())/2f - 0.1f;
 			challengeIcon.y = depthIcon.y;
 			PixelScene.align(challengeIcon);
 
@@ -236,11 +250,11 @@ public class MenuPane extends Component {
 	private static String depthLabelText() {
 		switch (BossShuffle.roleOf( Dungeon.depth )) {
 			case BossShuffle.ROLE_BOSS:
-				return "boss";
+				return "BOSS";
 			case BossShuffle.ROLE_CLEAR:
-				return "clear";
+				return "CLEAR";
 			case BossShuffle.ROLE_REWARD:
-				return "reward";
+				return "REWARD";
 			default:
 				return "";
 		}
