@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Cutscene;
 import com.watabou.noosa.Image;
 
 public class BusyIndicator extends Image {
@@ -37,6 +38,8 @@ public class BusyIndicator extends Image {
 	@Override
 	public void update() {
 		super.update();
-		visible = Dungeon.hero.isAlive() && !Dungeon.hero.ready;
+		//not shown during a boss cutscene (the hero is "busy" then only because the scene is
+		// run as a turn of the boss)
+		visible = Dungeon.hero.isAlive() && !Dungeon.hero.ready && !Cutscene.isActive();
 	}
 }

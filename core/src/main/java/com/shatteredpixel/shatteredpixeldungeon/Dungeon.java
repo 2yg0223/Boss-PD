@@ -79,6 +79,7 @@ import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Cutscene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.DungeonSeed;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndResurrect;
 import com.watabou.noosa.Game;
@@ -486,6 +487,9 @@ public class Dungeon {
 	}
 	
 	public static void switchLevel( final Level level, int pos ) {
+
+		//a new level never starts in the middle of a cutscene
+		Cutscene.end();
 
 		//Position of -2 specifically means trying to place the hero the exit
 		if (pos == -2){

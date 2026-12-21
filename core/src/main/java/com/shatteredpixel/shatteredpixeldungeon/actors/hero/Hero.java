@@ -182,6 +182,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.AttackIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StatusPane;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Cutscene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndHero;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
@@ -969,6 +970,8 @@ public class Hero extends Char {
 	}
 	
 	private void ready() {
+		//the hero has control again: any cutscene is over
+		Cutscene.end();
 		if (sprite.looping()) sprite.idle();
 		curAction = null;
 		damageInterrupt = true;

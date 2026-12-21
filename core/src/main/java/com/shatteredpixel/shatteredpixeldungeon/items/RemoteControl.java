@@ -21,6 +21,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.shatteredpixel.shatteredpixeldungeon.effects.SpellSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BossHealthBar;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Cutscene;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndTextInput;
@@ -284,6 +285,11 @@ public class RemoteControl extends Item {
 	}
 
 	private void warp( int depth ) {
+		//no leaving the floor in the middle of a boss cutscene
+		if (Cutscene.isActive()) {
+			GLog.w( Messages.get( this, "cutscene" ) );
+			return;
+		}
 		if (depth == Dungeon.depth && Dungeon.branch == 0) {
 			GLog.w( Messages.get( this, "same" ) );
 			return;
