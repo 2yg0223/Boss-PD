@@ -9,6 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
+import com.watabou.utils.Random;
 
 /**
  * First floor of a set: the clear room (hint or consumable). 9x9, bullet-shaped (square top, round bottom).
@@ -35,21 +36,59 @@ public class ClearLevel extends SetFloorLevel {
 
 	//bullet shape (like a U): a square top and a round bottom. The round part is the lower half of
 	// an ellipse, so for the 9x9 room: 4 rows of square on top, then rows 9, 9, 7, 7, 3 wide.
+	//A side room (SIDE_W wide, SIDE_H tall) is attached to the left or right of it, chosen at random.
+	// It is joined by a 2 cell wide opening in the wall between them (plain floor, no door).
+	private static final int SIDE_W = 5;
+	private static final int SIDE_H = 4;
+
 	@Override
-	protected void paintFloor( int w, int h ) {
-		//rows of the round part; the square part has the rest
+	protected boolean build() {
+		int w = roomWidth();
+		int h = roomHeight();
+
+		boolean sideLeft = Random.Int( 2 ) == 0;
+
+		//layout along x: wall, [side room, wall,] main room, wall   or   wall, main room, wall [, side room, wall]
+		int mainX = sideLeft ? 1 + SIDE_W + 1 : 1;
+		int sideX = sideLeft ? 1 : 1 + w + 1;
+
+		int totalW = 1 + SIDE_W + 1 + w + 1;
+		setSize( totalW, h + 4 );
+		Painter.fill( this, 0, 0, totalW, h + 4, Terrain.WALL );
+
+		//main room, bullet shape: rows of the round part; the square part has the rest
 		int round = (h + 1) / 2;
 		int squareRows = h - round;
 
 		//the whole ellipse (twice as tall as its lower half), placed so that its lower half
 		// ends at the last floor row
-		Painter.fillEllipse( this, 1, 2 + squareRows - round, w, round * 2, Terrain.EMPTY );
+		Painter.fillEllipse( this, mainX, 2 + squareRows - round, w, round * 2, Terrain.EMPTY );
 
 		//the upper half of the ellipse sticks out of the room into the wall rows above it
-		Painter.fill( this, 0, 0, width(), 2, Terrain.WALL );
+		Painter.fill( this, 0, 0, totalW, 2, Terrain.WALL );
 
 		//the square part
-		Painter.fill( this, 1, 2, w, squareRows, Terrain.EMPTY );
+		Painter.fill( this, mainX, 2, w, squareRows, Terrain.EMPTY );
+
+		//side room, level with the top of the square part
+		Painter.fill( this, sideX, 2, SIDE_W, SIDE_H, Terrain.EMPTY );
+
+		//the opening: the two middle cells of the wall column between the rooms
+		int wallX = sideLeft ? 1 + SIDE_W : 1 + w;
+		int openY = 2 + (SIDE_H - 2) / 2;
+		Painter.fill( this, wallX, openY, 1, 2, Terrain.EMPTY );
+
+		int cx = mainX + w / 2;
+
+		int entrance = cx + (h + 2) * width();
+		transitions.add( new LevelTransition( this, entrance, LevelTransition.Type.REGULAR_ENTRANCE ) );
+		map[entrance] = Terrain.ENTRANCE;
+
+		int exit = cx + 1 * width();
+		transitions.add( new LevelTransition( this, exit, LevelTransition.Type.REGULAR_EXIT ) );
+		map[exit] = Terrain.EXIT;
+
+		return true;
 	}
 
 	public boolean hasChosen() {
