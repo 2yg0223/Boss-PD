@@ -104,8 +104,16 @@ public class LabRat extends Mob {
 	private int stunActions = 0;
 	private static final int DOOR_STUN_ACTIONS = 3;
 
+	//Set when a game is loaded that was saved in the middle of the opening scene: the scene is
+	// skipped on the next turn (see restoreFromBundle)
+	private boolean skipIntro = false;
+
 	@Override
 	protected boolean act() {
+		if (skipIntro) {
+			skipIntro = false;
+			finishIntroNow();
+		}
 		if (!introDone && heroCrossedLine()) {
 			introDone = true;
 			introRunning = true;
@@ -270,6 +278,31 @@ public class LabRat extends Mob {
 				glideCamera( middle, heroCenter(), CAM_TIME, this::endIntro ) ) ) ) ) ) ) ) ) );
 			} );
 		} ) );
+	}
+
+	//The opening scene is skipped: what it leaves behind, at once. Both doors are broken and the
+	// rat is on the other side of the pink door.
+	private void finishIntroNow() {
+		introRunning = false;
+		if (Dungeon.level instanceof Boss3Level) {
+			for (int door : new int[]{ Boss3Level.PURPLE_DOOR, Boss3Level.PINK_DOOR }) {
+				if (Dungeon.level.map[door] != Terrain.EMPTY) {
+					Level.set( door, Terrain.EMPTY );
+					GameScene.updateMap( door );
+				}
+			}
+			moveTo( PINK_BEYOND );
+			if (sprite != null) {
+				sprite.place( pos );
+				runAnim( false );
+				updateVisible();
+			}
+		}
+		heading = 2;
+		if (!BossHealthBar.isAssigned()) {
+			BossHealthBar.assignBoss( this );
+		}
+		Dungeon.observe();
 	}
 
 	private void endIntro() {
@@ -792,6 +825,7 @@ public class LabRat extends Mob {
 	}
 
 	private static final String INTRO_DONE = "intro_done";
+	private static final String INTRO_RUNNING = "intro_running";
 	private static final String HEADING = "heading";
 	private static final String REROLL = "reroll_heading";
 	private static final String DOOR_CELL = "door_cell";
@@ -814,6 +848,7 @@ public class LabRat extends Mob {
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( INTRO_DONE, introDone );
+		bundle.put( INTRO_RUNNING, introRunning );
 		bundle.put( HEADING, heading );
 		bundle.put( REROLL, rerollHeading );
 		bundle.put( DOOR_CELL, doorCell );
@@ -830,6 +865,8 @@ public class LabRat extends Mob {
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		introDone = bundle.getBoolean( INTRO_DONE );
+		//saved in the middle of the opening scene: the scene is skipped
+		skipIntro = bundle.getBoolean( INTRO_RUNNING );
 		heading = bundle.contains( HEADING ) ? bundle.getInt( HEADING ) : 2;
 		rerollHeading = bundle.getBoolean( REROLL );
 		doorCell = bundle.contains( DOOR_CELL ) ? bundle.getInt( DOOR_CELL ) : -1;

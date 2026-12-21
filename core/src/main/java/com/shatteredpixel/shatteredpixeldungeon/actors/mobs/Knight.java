@@ -66,8 +66,32 @@ public class Knight extends Mob {
 		}
 	}
 
+	//Set when a game is loaded that was saved in the middle of a cutscene: the scene is skipped
+	// on the knight's next turn (see restoreFromBundle)
+	private boolean skipIntro = false;
+	private boolean skipFinale = false;
+
 	@Override
 	public boolean act() {
+		if (skipFinale) {
+			//the death scene is skipped: it just dies
+			skipFinale = false;
+			deathMarked = false;
+			die( this );
+			return true;
+		}
+		if (skipIntro) {
+			//the opening scene is skipped: the doors are locked and the fight starts
+			skipIntro = false;
+			if (Dungeon.level instanceof BossArenaLevel) {
+				((BossArenaLevel)Dungeon.level).lockDoors();
+			}
+			state = HUNTING;
+			target = Dungeon.hero.pos;
+			if (!BossHealthBar.isAssigned()) {
+				BossHealthBar.assignBoss( this );
+			}
+		}
 		if (finalePending) {
 			finalePending = false;
 			runFinale();
@@ -867,6 +891,17 @@ public class Knight extends Mob {
 		if (slamCells == null || slamCells.length == 0 || slamAim < 0) {
 			slamStep = 0;
 			slamCells = null;
+		}
+
+		//A save in the middle of a cutscene would leave the knight stuck, so the scene is
+		// skipped instead.
+		if (HP <= 0) {
+			//the death scene was running (health 0 until it is over)
+			deathMarked = true;
+			skipFinale = true;
+		} else if (introTurns > 0 && state == PASSIVE) {
+			//the opening scene was running (the fight starts when it is over)
+			skipIntro = true;
 		}
 	}
 }

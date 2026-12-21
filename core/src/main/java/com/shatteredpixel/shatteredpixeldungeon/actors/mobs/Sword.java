@@ -249,8 +249,18 @@ public class Sword extends Mob {
 		finalePending = true;
 	}
 
+	//Set when a game is loaded that was saved in the middle of the finale: the finale is skipped
+	// on the next turn and it just bursts (see restoreFromBundle)
+	private boolean skipFinale = false;
+
 	@Override
 	protected boolean act() {
+		if (skipFinale) {
+			skipFinale = false;
+			deathMarked = false;
+			die( this );
+			return true;
+		}
 		if (finalePending) {
 			finalePending = false;
 			runFinale();
@@ -412,6 +422,11 @@ public class Sword extends Mob {
 		finalePending = bundle.getBoolean( FINALE_PENDING );
 		spokenStage = bundle.getInt( SPOKEN_STAGE );
 		if (finalePending) deathMarked = true;
+		//health 0 without a finale waiting: it was saved in the middle of the finale, which is skipped
+		if (HP <= 0 && !finalePending) {
+			deathMarked = true;
+			skipFinale = true;
+		}
 		if (!BossHealthBar.isAssigned()) {
 			BossHealthBar.assignBoss( this );
 		}
