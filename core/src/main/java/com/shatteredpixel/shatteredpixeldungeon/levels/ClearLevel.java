@@ -1,5 +1,6 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
@@ -46,7 +47,8 @@ public class ClearLevel extends SetFloorLevel {
 		int w = roomWidth();
 		int h = roomHeight();
 
-		boolean sideLeft = Random.Int( 2 ) == 0;
+		//random side; with the "test" seed the side alternates from set to set (odd sets left, even sets right)
+		boolean sideLeft = Dungeon.isTestSeed() ? BossShuffle.setOf( Dungeon.depth ) % 2 == 1 : Random.Int( 2 ) == 0;
 
 		//layout along x: wall, [side room, wall,] main room, wall   or   wall, main room, wall [, side room, wall]
 		int mainX = sideLeft ? 1 + SIDE_W + 1 : 1;
@@ -70,12 +72,12 @@ public class ClearLevel extends SetFloorLevel {
 		//the square part
 		Painter.fill( this, mainX, 2, w, squareRows, Terrain.EMPTY );
 
-		//side room, level with the top of the square part
-		Painter.fill( this, sideX, 2, SIDE_W, SIDE_H, Terrain.EMPTY );
+		//side room, one row below the top of the square part
+		Painter.fill( this, sideX, 3, SIDE_W, SIDE_H, Terrain.EMPTY );
 
 		//the opening: the two middle cells of the wall column between the rooms
 		int wallX = sideLeft ? 1 + SIDE_W : 1 + w;
-		int openY = 2 + (SIDE_H - 2) / 2;
+		int openY = 3 + (SIDE_H - 2) / 2;
 		Painter.fill( this, wallX, openY, 1, 2, Terrain.EMPTY );
 
 		int cx = mainX + w / 2;
