@@ -185,8 +185,10 @@ public enum HeroClass {
 		ParrySkill parry = new ParrySkill();
 		parry.identify().collect();
 		Dungeon.quickslot.setSlot(1, parry);
-		//only with the "test" seed: the controller (stats, boss summon, floor warp)
-		if (Dungeon.isTestSeed()) {
+		//TEMPORARY: the controller (stats, boss summon, floor warp) is given with every seed, so the
+		// random parts of the floors can be checked. It used to be only for the "test" seed:
+		// put back `if (Dungeon.isTestSeed()) {` around it when done.
+		{
 			RemoteControl remote = new RemoteControl();
 			remote.identify().collect();
 			Dungeon.quickslot.setSlot(2, remote);
