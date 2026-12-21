@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.custom.CityAltar;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
@@ -113,7 +114,13 @@ public class ClearLevel extends SetFloorLevel {
 		map[exit] = Terrain.EXIT;
 
 		//the altar (pedestal) for the boss hint note, 4 cells below the exit
-		map[exit + 4 * width()] = Terrain.PEDESTAL;
+		int altar = exit + 4 * width();
+		map[altar] = Terrain.PEDESTAL;
+
+		//drawn with the pedestal of the dwarven city
+		CityAltar visual = new CityAltar();
+		visual.pos( altar, this );
+		customTiles.add( visual );
 
 		return true;
 	}
