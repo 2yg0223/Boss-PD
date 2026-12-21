@@ -42,13 +42,35 @@ public class ClearLevel extends SetFloorLevel {
 	private static final int SIDE_W = 5;
 	private static final int SIDE_H = 4;
 
+	//Which side the side room is on for a set. Random, but never 4 times in a row on the same side:
+	// after 3 equal sides the next one is the opposite. It is worked out from the seed alone, going through
+	// the sets from the first one, so it doesn't depend on which floors were visited. With the "test" seed
+	// the sides alternate instead (odd sets left, even sets right).
+	public static boolean sideLeftOfSet( int set ) {
+		if (Dungeon.isTestSeed()) {
+			return set % 2 == 1;
+		}
+		boolean side = false;
+		int run = 0;
+		for (int i = 1; i <= set; i++) {
+			Random.pushGenerator( Dungeon.seed + i * 7919L );
+			boolean next = Random.Int( 2 ) == 0;
+			Random.popGenerator();
+			if (i > 1 && run >= 3 && next == side) {
+				next = !next;
+			}
+			run = (i > 1 && next == side) ? run + 1 : 1;
+			side = next;
+		}
+		return side;
+	}
+
 	@Override
 	protected boolean build() {
 		int w = roomWidth();
 		int h = roomHeight();
 
-		//random side; with the "test" seed the side alternates from set to set (odd sets left, even sets right)
-		boolean sideLeft = Dungeon.isTestSeed() ? BossShuffle.setOf( Dungeon.depth ) % 2 == 1 : Random.Int( 2 ) == 0;
+		boolean sideLeft = sideLeftOfSet( BossShuffle.setOf( Dungeon.depth ) );
 
 		//layout along x: wall, [side room, wall,] main room, wall   or   wall, main room, wall [, side room, wall]
 		int mainX = sideLeft ? 1 + SIDE_W + 1 : 1;
