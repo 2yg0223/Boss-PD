@@ -112,6 +112,9 @@ public class ClearLevel extends SetFloorLevel {
 		transitions.add( new LevelTransition( this, exit, LevelTransition.Type.REGULAR_EXIT ) );
 		map[exit] = Terrain.EXIT;
 
+		//the altar (pedestal) for the boss hint note, 4 cells below the exit
+		map[exit + 4 * width()] = Terrain.PEDESTAL;
+
 		return true;
 	}
 
