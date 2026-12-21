@@ -118,6 +118,20 @@ public class ClearLevel extends SetFloorLevel {
 		return true;
 	}
 
+	//the altar can't be walked on (a solid pedestal); an item on it is taken from the cell next to it,
+	// like the items on the statues (see Hero.isDeskItem)
+	@Override
+	public void buildFlagMaps() {
+		super.buildFlagMaps();
+		for (int i = 0; i < length(); i++) {
+			if (map[i] == Terrain.PEDESTAL) {
+				passable[i] = false;
+				avoid[i] = false;
+				solid[i] = true;
+			}
+		}
+	}
+
 	public boolean hasChosen() {
 		return chosen;
 	}

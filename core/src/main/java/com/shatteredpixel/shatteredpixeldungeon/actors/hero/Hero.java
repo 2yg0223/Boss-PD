@@ -1148,11 +1148,13 @@ public class Hero extends Char {
 	// so that the hero spends a turn even if the fail to pick up an item
 	public boolean waitOrPickup = false;
 
-	//boss pd: true if the cell is a desk (a statue for now) with an item on it that the hero stands next to
+	//boss pd: true if the cell is a desk (a statue or an unwalkable pedestal) with an item on it that the hero stands next to
 	private boolean isDeskItem( int cell ) {
 		if (cell == pos || !Dungeon.level.adjacent( pos, cell )) return false;
 		int t = Dungeon.level.map[cell];
-		return (t == Terrain.STATUE || t == Terrain.STATUE_SP) && Dungeon.level.heaps.get( cell ) != null;
+		boolean desk = t == Terrain.STATUE || t == Terrain.STATUE_SP
+				|| (t == Terrain.PEDESTAL && Dungeon.level.solid[cell]); //a pedestal that can't be walked on (clear floor altar)
+		return desk && Dungeon.level.heaps.get( cell ) != null;
 	}
 
 	private boolean actPickUp( HeroAction.PickUp action ) {
