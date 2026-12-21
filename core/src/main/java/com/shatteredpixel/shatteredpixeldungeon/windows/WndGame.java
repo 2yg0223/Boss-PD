@@ -34,6 +34,8 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.TitleScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
+import com.shatteredpixel.shatteredpixeldungeon.utils.Cutscene;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.Game;
 
 import java.io.IOException;
@@ -101,6 +103,13 @@ public class WndGame extends Window {
 		addButton(curBtn = new RedButton(Messages.get(this, "menu")) {
 			@Override
 			protected void onClick() {
+				//no leaving to the main menu in the middle of a boss cutscene (the save would
+				// catch the boss half-way through it)
+				if (Cutscene.isActive()) {
+					hide();
+					GLog.w( Messages.get(WndGame.class, "cutscene") );
+					return;
+				}
 				try {
 					Dungeon.saveAll();
 				} catch (IOException e) {
