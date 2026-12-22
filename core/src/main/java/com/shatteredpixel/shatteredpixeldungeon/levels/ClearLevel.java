@@ -8,7 +8,9 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.CageTrap;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.custom.CityAltar;
+import com.shatteredpixel.shatteredpixeldungeon.tiles.custom.PrisonCage;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
@@ -23,9 +25,19 @@ import com.watabou.utils.Random;
 public class ClearLevel extends SetFloorLevel {
 
 	private static final String CHOSEN = "chosen";
+	private static final String SIDE_LEFT = "side_left";
+	private static final String CAGE_CLOSED = "cage_closed";
 
 	//true once the hero has made the choice of this room, the way back is closed from then on
 	private boolean chosen = false;
+
+	//layout, set in build() (and restored from the bundle)
+	private boolean sideLeft = false;
+	//the passage between the hint room (the bullet room with the altar) and the item room (the side room)
+	// is closed with cages
+	private boolean cageClosed = false;
+	//last cells the hero stepped on (not saved), to know which room it came from when the cages close
+	private final java.util.ArrayList<Integer> heroTrail = new java.util.ArrayList<>();
 
 	@Override
 	protected int roomWidth() {
@@ -72,7 +84,7 @@ public class ClearLevel extends SetFloorLevel {
 		int w = roomWidth();
 		int h = roomHeight();
 
-		boolean sideLeft = sideLeftOfSet( BossShuffle.setOf( Dungeon.depth ) );
+		sideLeft = sideLeftOfSet( BossShuffle.setOf( Dungeon.depth ) );
 
 		//layout along x: wall, [side room, wall,] main room, wall   or   wall, main room, wall [, side room, wall]
 		int mainX = sideLeft ? 1 + SIDE_W + 1 : 1;
@@ -114,6 +126,16 @@ public class ClearLevel extends SetFloorLevel {
 		transitions.add( new LevelTransition( this, exit, LevelTransition.Type.REGULAR_EXIT ) );
 		map[exit] = Terrain.EXIT;
 
+		//iron traps: the 2 item room cells right in front of the passage
+		int trapX = sideLeft ? sideX + SIDE_W - 1 : sideX;
+		for (int ty = openY; ty < openY + 2; ty++) {
+			int tc = trapX + ty * width();
+			CageTrap trap = new CageTrap();
+			trap.visible = true;
+			setTrap( trap, tc );
+			map[tc] = Terrain.TRAP;
+		}
+
 		//the altar (pedestal) for the boss hint note, 4 cells below the exit
 		int altar = exit + 4 * width();
 		//plain floor under it; the look comes from the custom tile, the rest (solid) from buildFlagMaps
@@ -124,6 +146,98 @@ public class ClearLevel extends SetFloorLevel {
 		customTiles.add( visual );
 
 		return true;
+	}
+
+	//---- passage / cages ----
+
+	private int passageX() {
+		return sideLeft ? 1 + SIDE_W : 1 + roomWidth();
+	}
+
+	private int passageY() {
+		return 3 + (SIDE_H - 2) / 2;
+	}
+
+	private boolean inPassage( int cell ) {
+		int x = cell % width(), y = cell / width();
+		return x == passageX() && (y == passageY() || y == passageY() + 1);
+	}
+
+	//true: the hint room (bullet room), false: the item room (side room)
+	private boolean inHintRoom( int cell ) {
+		int x = cell % width();
+		int mainX = sideLeft ? 1 + SIDE_W + 1 : 1;
+		return x >= mainX && x < mainX + roomWidth();
+	}
+
+	@Override
+	public void occupyCell( com.shatteredpixel.shatteredpixeldungeon.actors.Char ch ) {
+		super.occupyCell( ch );
+		if (ch == Dungeon.hero) {
+			heroTrail.add( ch.pos );
+			if (heroTrail.size() > 8) heroTrail.remove( 0 );
+		}
+	}
+
+	public void disarmCageTraps() {
+		for (int y = passageY(); y < passageY() + 2; y++) {
+			int tc = (sideLeft ? 1 + SIDE_W - 1 : 1 + roomWidth() + 1) + y * width();
+			com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap t = traps.get( tc );
+			if (t instanceof CageTrap && t.active) {
+				t.active = false;
+				disarmTrap( tc );
+			}
+		}
+	}
+
+	//closes the passage with cages; a hero standing in it is pushed out first
+	public void closeCage() {
+		if (cageClosed) return;
+
+		Hero hero = Dungeon.hero;
+		if (hero != null && inPassage( hero.pos )) {
+			//look back for the last cell outside the passage: the room the hero came from
+			boolean cameFromHintRoom = true;
+			for (int i = heroTrail.size() - 1; i >= 0; i--) {
+				int c = heroTrail.get( i );
+				if (!inPassage( c )) {
+					cameFromHintRoom = inHintRoom( c );
+					break;
+				}
+			}
+			//came from the hint room -> pushed to the item room, and the other way round
+			boolean toItemRoom = cameFromHintRoom;
+			int dx = (toItemRoom == sideLeft) ? -1 : 1;
+			int target = hero.pos + dx;
+			int from = hero.pos;
+
+			hero.sprite.move( from, target );
+			hero.pos = target;
+			occupyCell( hero );
+			hero.interrupt();
+		}
+
+		cageClosed = true;
+		applyCageFlags();
+
+		for (int y = passageY(); y < passageY() + 2; y++) {
+			PrisonCage cage = new PrisonCage();
+			cage.pos( passageX() + y * width(), this );
+			customTiles.add( cage );
+			GameScene.add( cage, false );
+		}
+
+		Dungeon.observe();
+	}
+
+	private void applyCageFlags() {
+		if (!cageClosed) return;
+		for (int y = passageY(); y < passageY() + 2; y++) {
+			int c = passageX() + y * width();
+			passable[c] = false;
+			avoid[c] = false;
+			solid[c] = true;
+		}
 	}
 
 	//the altar: 4 cells below the way up (-1 if there is none yet)
@@ -141,6 +255,7 @@ public class ClearLevel extends SetFloorLevel {
 	@Override
 	public void buildFlagMaps() {
 		super.buildFlagMaps();
+		applyCageFlags();
 		int altar = altarCell();
 		if (altar != -1) {
 			passable[altar] = false;
@@ -185,11 +300,15 @@ public class ClearLevel extends SetFloorLevel {
 	public void storeInBundle( Bundle bundle ) {
 		super.storeInBundle( bundle );
 		bundle.put( CHOSEN, chosen );
+		bundle.put( SIDE_LEFT, sideLeft );
+		bundle.put( CAGE_CLOSED, cageClosed );
 	}
 
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
 		super.restoreFromBundle( bundle );
 		chosen = bundle.getBoolean( CHOSEN );
+		sideLeft = bundle.getBoolean( SIDE_LEFT );
+		cageClosed = bundle.getBoolean( CAGE_CLOSED );
 	}
 }
