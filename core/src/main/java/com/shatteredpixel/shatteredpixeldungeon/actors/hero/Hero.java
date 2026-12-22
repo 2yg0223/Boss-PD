@@ -162,6 +162,7 @@ import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Boss3Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.ClearLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
@@ -1153,7 +1154,7 @@ public class Hero extends Char {
 		if (cell == pos || !Dungeon.level.adjacent( pos, cell )) return false;
 		int t = Dungeon.level.map[cell];
 		boolean desk = t == Terrain.STATUE || t == Terrain.STATUE_SP
-				|| (t == Terrain.PEDESTAL && Dungeon.level.solid[cell]); //a pedestal that can't be walked on (clear floor altar)
+				|| (Dungeon.level instanceof ClearLevel && cell == ((ClearLevel) Dungeon.level).altarCell()); //the altar of the clear floor
 		return desk && Dungeon.level.heaps.get( cell ) != null;
 	}
 

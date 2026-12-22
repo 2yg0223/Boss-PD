@@ -116,7 +116,7 @@ public class ClearLevel extends SetFloorLevel {
 
 		//the altar (pedestal) for the boss hint note, 4 cells below the exit
 		int altar = exit + 4 * width();
-		map[altar] = Terrain.PEDESTAL;
+		//plain floor under it; the look comes from the custom tile, the rest (solid) from buildFlagMaps
 
 		//drawn with the pedestal of the dwarven city
 		CityAltar visual = new CityAltar();
@@ -126,28 +126,35 @@ public class ClearLevel extends SetFloorLevel {
 		return true;
 	}
 
+	//the altar: 4 cells below the way up (-1 if there is none yet)
+	public int altarCell() {
+		for (int i = 0; i < length(); i++) {
+			if (map[i] == Terrain.EXIT) {
+				return i + 4 * width();
+			}
+		}
+		return -1;
+	}
+
 	//the altar can't be walked on (a solid pedestal); an item on it is taken from the cell next to it,
 	// like the items on the statues (see Hero.isDeskItem)
 	@Override
 	public void buildFlagMaps() {
 		super.buildFlagMaps();
-		for (int i = 0; i < length(); i++) {
-			if (map[i] == Terrain.PEDESTAL) {
-				passable[i] = false;
-				avoid[i] = false;
-				solid[i] = true;
-			}
+		int altar = altarCell();
+		if (altar != -1) {
+			passable[altar] = false;
+			avoid[altar] = false;
+			solid[altar] = true;
 		}
 	}
 
 	//the boss hint note lies on the altar
 	@Override
 	protected void createItems() {
-		for (int i = 0; i < length(); i++) {
-			if (map[i] == Terrain.PEDESTAL) {
-				drop( new HintNote( BossShuffle.bossNameOfSet( BossShuffle.setOf( Dungeon.depth ) ) ), i );
-				break;
-			}
+		int altar = altarCell();
+		if (altar != -1) {
+			drop( new HintNote( BossShuffle.bossNameOfSet( BossShuffle.setOf( Dungeon.depth ) ) ), altar );
 		}
 	}
 
