@@ -163,6 +163,8 @@ public class ItemSpriteSheet {
 	public static final int SEAL_PURPLE     = MISC_CONSUMABLE +25;
 	public static final int SEAL_YELLOW     = MISC_CONSUMABLE +26;
 	public static final int SEAL_BLACK      = MISC_CONSUMABLE +27;
+	//boss pd: the boss hint note
+	public static final int HINT_NOTE       = MISC_CONSUMABLE +28;
 
 	static{
 		assignItemRect(ANKH,            10, 16);
@@ -197,6 +199,7 @@ public class ItemSpriteSheet {
 		assignItemRect(SEAL_PURPLE,     13, 13);
 		assignItemRect(SEAL_YELLOW,     13, 13);
 		assignItemRect(SEAL_BLACK,      13, 13);
+		assignItemRect(HINT_NOTE,       11, 11);
 	}
 	
 	private static final int BOMBS          =                               xy(1, 6);   //16 slots

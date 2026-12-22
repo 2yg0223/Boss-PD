@@ -2,6 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.levels;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.items.HintNote;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
@@ -135,6 +136,17 @@ public class ClearLevel extends SetFloorLevel {
 				passable[i] = false;
 				avoid[i] = false;
 				solid[i] = true;
+			}
+		}
+	}
+
+	//the boss hint note lies on the altar
+	@Override
+	protected void createItems() {
+		for (int i = 0; i < length(); i++) {
+			if (map[i] == Terrain.PEDESTAL) {
+				drop( new HintNote( BossShuffle.bossNameOfSet( BossShuffle.setOf( Dungeon.depth ) ) ), i );
+				break;
 			}
 		}
 	}

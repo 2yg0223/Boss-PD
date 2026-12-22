@@ -2,8 +2,12 @@ package com.shatteredpixel.shatteredpixeldungeon.levels;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Knight;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.LabRat;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.SwordImage;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.watabou.utils.Point;
 import com.watabou.utils.Random;
 
@@ -158,6 +162,20 @@ public class BossShuffle {
 				return new Boss4Level();       //boss4: city
 			case 4:
 				return new Boss5Level();       //boss5: demon halls
+		}
+	}
+
+	//TEMPORARY hint text: the name of the boss of the given set (1-based). boss4 and boss5 have no boss yet.
+	public static String bossNameOfSet( int setNumber ) {
+		switch (order()[setNumber - 1]) {
+			case 0: default:
+				return Messages.get( Knight.class, "name" );
+			case 1:
+				return Messages.get( SwordImage.class, "name" );
+			case 2:
+				return Messages.get( LabRat.class, "name" );
+			case 3: case 4:
+				return "???";
 		}
 	}
 }
