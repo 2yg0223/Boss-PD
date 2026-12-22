@@ -1,15 +1,15 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
-/** Second floor of a set: the reward room (temporary plain room, to be replaced by a big space). */
+/** Second floor of a set: the reward room (plain 13x5 rectangle, width x height; temporary). */
 public class RewardLevel extends SetFloorLevel {
 
 	@Override
 	protected int roomWidth() {
-		return 15;
+		return 13;
 	}
 
 	@Override
 	protected int roomHeight() {
-		return 15;
+		return 5;
 	}
 }
