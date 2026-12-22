@@ -30,6 +30,16 @@ public class HintNote extends Item {
 		this.bossName = bossName;
 	}
 
+	//taking the note makes the clear floor shake, and it collapses on the next action
+	@Override
+	public boolean doPickUp( com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero hero, int pos ) {
+		boolean picked = super.doPickUp( hero, pos );
+		if (picked && com.shatteredpixel.shatteredpixeldungeon.Dungeon.level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.ClearLevel) {
+			((com.shatteredpixel.shatteredpixeldungeon.levels.ClearLevel) com.shatteredpixel.shatteredpixeldungeon.Dungeon.level).hintTaken();
+		}
+		return picked;
+	}
+
 	@Override
 	public boolean isUpgradable() {
 		return false;

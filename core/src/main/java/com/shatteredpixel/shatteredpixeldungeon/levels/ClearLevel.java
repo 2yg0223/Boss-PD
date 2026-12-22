@@ -1,6 +1,13 @@
 package com.shatteredpixel.shatteredpixeldungeon.levels;
 
+import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
+import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
+import com.watabou.noosa.audio.Sample;
+import com.watabou.noosa.tweeners.Delayer;
+import com.watabou.utils.PathFinder;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.HintNote;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
@@ -27,6 +34,8 @@ public class ClearLevel extends SetFloorLevel {
 	private static final String CHOSEN = "chosen";
 	private static final String SIDE_LEFT = "side_left";
 	private static final String CAGE_CLOSED = "cage_closed";
+	private static final String HINT_ARMED = "hint_armed";
+	private static final String COLLAPSED = "collapsed";
 
 	//true once the hero has made the choice of this room, the way back is closed from then on
 	private boolean chosen = false;
@@ -36,6 +45,9 @@ public class ClearLevel extends SetFloorLevel {
 	//the passage between the hint room (the bullet room with the altar) and the item room (the side room)
 	// is closed with cages
 	private boolean cageClosed = false;
+	//the hint note was taken: on the next action of the hero the room collapses (walls cover the edges, the exit opens)
+	private boolean hintArmed = false;
+	private boolean collapsed = false;
 	//last cells the hero stepped on (not saved), to know which room it came from when the cages close
 	private final java.util.ArrayList<Integer> heroTrail = new java.util.ArrayList<>();
 
@@ -124,7 +136,12 @@ public class ClearLevel extends SetFloorLevel {
 
 		int exit = cx + 1 * width();
 		transitions.add( new LevelTransition( this, exit, LevelTransition.Type.REGULAR_EXIT ) );
-		map[exit] = Terrain.EXIT;
+		//the exit is sealed until the hint note is taken: it and the 3 cells below it are wall
+		// (see collapse(), which opens them again)
+		map[exit] = Terrain.WALL;
+		for (int dx = -1; dx <= 1; dx++) {
+			map[exit + width() + dx] = Terrain.WALL;
+		}
 
 		//iron traps: the 2 item room cells right in front of the passage
 		int trapX = sideLeft ? sideX + SIDE_W - 1 : sideX;
@@ -146,6 +163,145 @@ public class ClearLevel extends SetFloorLevel {
 		customTiles.add( visual );
 
 		return true;
+	}
+
+	//---- the hint note is taken: the room collapses ----
+
+	//called when the hint note was picked up: the screen shakes, and the room collapses on the next action
+	public void hintTaken() {
+		if (hintArmed || collapsed) return;
+		hintArmed = true;
+		PixelScene.shake( 1.5f, 5f );
+	}
+
+	//called whenever the hero spends time (an action)
+	public void heroActed() {
+		if (hintArmed && !collapsed) {
+			collapse();
+		}
+	}
+
+	private void collapse() {
+		collapsed = true;
+		hintArmed = false;
+
+		Hero hero = Dungeon.hero;
+		int w = roomWidth();
+		int cx = mainX() + w / 2;
+
+		java.util.ArrayList<Integer> covered = new java.util.ArrayList<>();
+		java.util.ArrayList<Integer> optional = new java.util.ArrayList<>();
+		java.util.ArrayList<Integer> opened = new java.util.ArrayList<>();
+
+		//always covered: the 3 cells in front of the entrance, the 4 cells in front of the passage
+		java.util.HashSet<Integer> mandatory = new java.util.HashSet<>();
+		for (int dx = -1; dx <= 1; dx++) {
+			mandatory.add( entranceCell() - width() + dx );
+		}
+		int edgeX = sideLeft ? mainX() : mainX() + w - 1;
+		for (int y = passageY() - 1; y <= passageY() + 2; y++) {
+			mandatory.add( edgeX + y * width() );
+		}
+
+		//the cells that open: the exit and the 3 cells below it
+		int exit = exitCell();
+		opened.add( exit );
+		for (int dx = -1; dx <= 1; dx++) {
+			opened.add( exit + width() + dx );
+		}
+
+		//the edge of the hint room: floor cells next to a wall
+		int altar = altarCell();
+		for (int cell = 0; cell < length(); cell++) {
+			if (!inHintRoom( cell ) || map[cell] != Terrain.EMPTY) continue;
+			if (cell == altar || (hero != null && cell == hero.pos)) continue;
+			boolean edge = false;
+			for (int n : PathFinder.NEIGHBOURS8) {
+				int c = cell + n;
+				if (c >= 0 && c < length() && map[c] == Terrain.WALL) {
+					edge = true;
+					break;
+				}
+			}
+			if (!edge) continue;
+			if (mandatory.contains( cell )) {
+				covered.add( cell );
+			} else if (Random.Int( 5 ) < 2) {
+				optional.add( cell );
+			}
+		}
+
+		covered.addAll( optional );
+
+		//the way from the hero to the opened exit must stay free; if the random walls cut it, drop the random ones
+		if (hero != null && !reachable( hero.pos, exit + width(), covered, opened )) {
+			covered.removeAll( optional );
+		}
+
+		java.util.ArrayList<Integer> changed = new java.util.ArrayList<>();
+		for (int c : covered) {
+			Level.set( c, Terrain.WALL, this );
+			changed.add( c );
+		}
+		for (int c : opened) {
+			Level.set( c, c == exit ? Terrain.EXIT : Terrain.EMPTY, this );
+			changed.add( c );
+		}
+
+		//the walls next to the changed cells are seen like the other edges of the room
+		for (int c : changed) {
+			discoverable[c] = true;
+			for (int n : PathFinder.NEIGHBOURS8) {
+				int nc = c + n;
+				if (nc >= 0 && nc < length()) discoverable[nc] = true;
+			}
+		}
+
+		//the tiles fall one after the other, in random order
+		java.util.Collections.shuffle( changed, new java.util.Random( Random.Int() ) );
+		float t = 0;
+		for (final int c : changed) {
+			t += Random.Float( 0.05f, 0.25f );
+			Game.scene().add( new Delayer( t ) {
+				@Override
+				protected void onComplete() {
+					GameScene.updateMap( c );
+					CellEmitter.get( c ).start( Speck.factory( Speck.ROCK ), 0.07f, 10 );
+					if (Random.Int( 3 ) == 0) {
+						Sample.INSTANCE.play( Assets.Sounds.ROCKS );
+					}
+					Dungeon.observe();
+				}
+			} );
+		}
+
+		PixelScene.shake( 3, 1.5f );
+		Dungeon.observe();
+	}
+
+	//is there a way from a cell to a target over floor, ignoring the cells that get covered and counting the ones that open
+	private boolean reachable( int from, int to, java.util.ArrayList<Integer> covered, java.util.ArrayList<Integer> opened ) {
+		boolean[] block = new boolean[length()];
+		boolean[] open = new boolean[length()];
+		for (int c : covered) block[c] = true;
+		for (int c : opened) open[c] = true;
+
+		boolean[] seen = new boolean[length()];
+		java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<>();
+		queue.add( from );
+		seen[from] = true;
+		while (!queue.isEmpty()) {
+			int c = queue.poll();
+			if (c == to) return true;
+			for (int n : PathFinder.NEIGHBOURS8) {
+				int nc = c + n;
+				if (nc < 0 || nc >= length() || seen[nc] || block[nc]) continue;
+				if (!(passable[nc] || open[nc])) continue;
+				seen[nc] = true;
+				queue.add( nc );
+			}
+		}
+		return false;
 	}
 
 	//---- passage / cages ----
@@ -240,14 +396,22 @@ public class ClearLevel extends SetFloorLevel {
 		}
 	}
 
-	//the altar: 4 cells below the way up (-1 if there is none yet)
+	private int mainX() {
+		return sideLeft ? 1 + SIDE_W + 1 : 1;
+	}
+
+	private int exitCell() {
+		return mainX() + roomWidth() / 2 + width();
+	}
+
+	private int entranceCell() {
+		return mainX() + roomWidth() / 2 + (roomHeight() + 2) * width();
+	}
+
+	//the altar: 4 cells below the way up (-1 if the level isn't built yet)
 	public int altarCell() {
-		for (int i = 0; i < length(); i++) {
-			if (map[i] == Terrain.EXIT) {
-				return i + 4 * width();
-			}
-		}
-		return -1;
+		if (length() == 0) return -1;
+		return exitCell() + 4 * width();
 	}
 
 	//the altar can't be walked on (a solid pedestal); an item on it is taken from the cell next to it,
@@ -302,6 +466,8 @@ public class ClearLevel extends SetFloorLevel {
 		bundle.put( CHOSEN, chosen );
 		bundle.put( SIDE_LEFT, sideLeft );
 		bundle.put( CAGE_CLOSED, cageClosed );
+		bundle.put( HINT_ARMED, hintArmed );
+		bundle.put( COLLAPSED, collapsed );
 	}
 
 	@Override
@@ -310,5 +476,7 @@ public class ClearLevel extends SetFloorLevel {
 		chosen = bundle.getBoolean( CHOSEN );
 		sideLeft = bundle.getBoolean( SIDE_LEFT );
 		cageClosed = bundle.getBoolean( CAGE_CLOSED );
+		hintArmed = bundle.getBoolean( HINT_ARMED );
+		collapsed = bundle.getBoolean( COLLAPSED );
 	}
 }

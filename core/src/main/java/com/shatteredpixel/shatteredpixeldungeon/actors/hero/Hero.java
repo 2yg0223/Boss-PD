@@ -835,6 +835,10 @@ public class Hero extends Char {
 
 	@Override
 	public void spend( float time ) {
+		//boss pd: the clear floor collapses on the first action after the hint note was taken
+		if (time > 0 && Dungeon.level instanceof ClearLevel) {
+			((ClearLevel) Dungeon.level).heroActed();
+		}
 		super.spend(time);
 	}
 
