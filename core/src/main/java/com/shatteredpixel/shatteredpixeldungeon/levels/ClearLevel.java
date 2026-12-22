@@ -136,12 +136,9 @@ public class ClearLevel extends SetFloorLevel {
 
 		int exit = cx + 1 * width();
 		transitions.add( new LevelTransition( this, exit, LevelTransition.Type.REGULAR_EXIT ) );
-		//the exit is sealed until the hint note is taken: it and the 3 cells below it are wall
-		// (see collapse(), which opens them again)
+		//the exit is sealed (plain wall) until the hint note is taken, see collapse(), which opens it
+		// and the cells beside it; the cells in front of it stay free
 		map[exit] = Terrain.WALL;
-		for (int dx = -1; dx <= 1; dx++) {
-			map[exit + width() + dx] = Terrain.WALL;
-		}
 
 		//iron traps: the 2 item room cells right in front of the passage
 		int trapX = sideLeft ? sideX + SIDE_W - 1 : sideX;
@@ -203,18 +200,21 @@ public class ClearLevel extends SetFloorLevel {
 			mandatory.add( edgeX + y * width() );
 		}
 
-		//the cells that open: the exit and the 3 cells below it
+		//the cells that open: the exit and the cells right beside it (the cells in front of it are never covered)
 		int exit = exitCell();
 		opened.add( exit );
+		opened.add( exit - 1 );
+		opened.add( exit + 1 );
+		java.util.HashSet<Integer> keepFree = new java.util.HashSet<>();
 		for (int dx = -1; dx <= 1; dx++) {
-			opened.add( exit + width() + dx );
+			keepFree.add( exit + width() + dx );
 		}
 
 		//the edge of the hint room: floor cells next to a wall
 		int altar = altarCell();
 		for (int cell = 0; cell < length(); cell++) {
 			if (!inHintRoom( cell ) || map[cell] != Terrain.EMPTY) continue;
-			if (cell == altar || (hero != null && cell == hero.pos)) continue;
+			if (cell == altar || keepFree.contains( cell ) || (hero != null && cell == hero.pos)) continue;
 			boolean edge = false;
 			for (int n : PathFinder.NEIGHBOURS8) {
 				int c = cell + n;
