@@ -493,11 +493,12 @@ public class ClearLevel extends SetFloorLevel {
 
 	@Override
 	public void restoreFromBundle( Bundle bundle ) {
-		super.restoreFromBundle( bundle );
+		//read first: super.restoreFromBundle builds the flag maps, which need the layout and the cage state
 		chosen = bundle.getBoolean( CHOSEN );
 		sideLeft = bundle.getBoolean( SIDE_LEFT );
 		cageClosed = bundle.getBoolean( CAGE_CLOSED );
 		hintArmed = bundle.getBoolean( HINT_ARMED );
 		collapsed = bundle.getBoolean( COLLAPSED );
+		super.restoreFromBundle( bundle );
 	}
 }
