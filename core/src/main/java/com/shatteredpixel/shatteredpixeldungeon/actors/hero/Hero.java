@@ -1153,12 +1153,13 @@ public class Hero extends Char {
 	// so that the hero spends a turn even if the fail to pick up an item
 	public boolean waitOrPickup = false;
 
-	//boss pd: true if the cell is a desk (a statue or an unwalkable pedestal) with an item on it that the hero stands next to
+	//boss pd: true if the cell is a desk (a statue, the altar or a cage) with an item on it that the hero stands next to
 	private boolean isDeskItem( int cell ) {
 		if (cell == pos || !Dungeon.level.adjacent( pos, cell )) return false;
 		int t = Dungeon.level.map[cell];
 		boolean desk = t == Terrain.STATUE || t == Terrain.STATUE_SP
-				|| (Dungeon.level instanceof ClearLevel && cell == ((ClearLevel) Dungeon.level).altarCell()); //the altar of the clear floor
+				|| (Dungeon.level instanceof ClearLevel && (cell == ((ClearLevel) Dungeon.level).altarCell() //the altar of the clear floor
+						|| ((ClearLevel) Dungeon.level).isClosedCage( cell ))); //a cell closed with a cage
 		return desk && Dungeon.level.heaps.get( cell ) != null;
 	}
 

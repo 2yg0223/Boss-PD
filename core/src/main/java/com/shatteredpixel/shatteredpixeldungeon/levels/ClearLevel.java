@@ -402,6 +402,11 @@ public class ClearLevel extends SetFloorLevel {
 		Dungeon.observe();
 	}
 
+	//true for the cells closed with cages (items lying there are taken from next to them, like on the altar)
+	public boolean isClosedCage( int cell ) {
+		return cageClosed && inPassage( cell );
+	}
+
 	private void applyCageFlags() {
 		if (!cageClosed) return;
 		for (int y = passageY(); y < passageY() + 2; y++) {
