@@ -99,10 +99,11 @@ public class ClearLevel extends SetFloorLevel {
 		sideLeft = sideLeftOfSet( BossShuffle.setOf( Dungeon.depth ) );
 
 		//layout along x: wall, [side room, wall,] main room, wall   or   wall, main room, wall [, side room, wall]
-		int mainX = sideLeft ? 1 + SIDE_W + 1 : 1;
-		int sideX = sideLeft ? 1 : 1 + w + 1;
+		int mainX = mainX();
+		int sideX = sideLeft ? 1 + shift() : 1 + w + 1;
 
-		int totalW = 1 + SIDE_W + 1 + w + 1;
+		//one more column on the outer side of the item room, so its outer wall isn't the (always solid) map edge
+		int totalW = 1 + SIDE_W + 1 + w + 1 + 1;
 		setSize( totalW, h + 4 );
 		Painter.fill( this, 0, 0, totalW, h + 4, Terrain.WALL );
 
@@ -124,7 +125,7 @@ public class ClearLevel extends SetFloorLevel {
 		Painter.fill( this, sideX, 3, SIDE_W, SIDE_H, Terrain.EMPTY );
 
 		//the opening: the two middle cells of the wall column between the rooms
-		int wallX = sideLeft ? 1 + SIDE_W : 1 + w;
+		int wallX = passageX();
 		int openY = 3 + (SIDE_H - 2) / 2;
 		Painter.fill( this, wallX, openY, 1, 2, Terrain.EMPTY );
 
@@ -151,12 +152,15 @@ public class ClearLevel extends SetFloorLevel {
 		}
 
 		//a way down in one wall of the item room, so it isn't a dead end: random place among the wall cells
-		// around the room (top and bottom; the outer side wall is the edge of the map, which is always solid,
-		// so a way down there couldn't be walked to)
+		// around the room (top, bottom and the outer side; not the side of the passage)
 		java.util.ArrayList<Integer> wallSpots = new java.util.ArrayList<>();
 		for (int x = sideX; x < sideX + SIDE_W; x++) {
 			wallSpots.add( x + 2 * width() );
 			wallSpots.add( x + (3 + SIDE_H) * width() );
+		}
+		int outerX = sideLeft ? sideX - 1 : sideX + SIDE_W;
+		for (int y = 3; y < 3 + SIDE_H; y++) {
+			wallSpots.add( outerX + y * width() );
 		}
 		int itemExit = wallSpots.get( Random.Int( wallSpots.size() ) );
 		transitions.add( new LevelTransition( this, itemExit, LevelTransition.Type.REGULAR_EXIT ) );
@@ -319,7 +323,7 @@ public class ClearLevel extends SetFloorLevel {
 	//---- passage / cages ----
 
 	private int passageX() {
-		return sideLeft ? 1 + SIDE_W : 1 + roomWidth();
+		return sideLeft ? 1 + SIDE_W + shift() : 1 + roomWidth();
 	}
 
 	private int passageY() {
@@ -334,7 +338,7 @@ public class ClearLevel extends SetFloorLevel {
 	//true: the hint room (bullet room), false: the item room (side room)
 	private boolean inHintRoom( int cell ) {
 		int x = cell % width();
-		int mainX = sideLeft ? 1 + SIDE_W + 1 : 1;
+		int mainX = mainX();
 		return x >= mainX && x < mainX + roomWidth();
 	}
 
@@ -349,7 +353,7 @@ public class ClearLevel extends SetFloorLevel {
 
 	public void disarmCageTraps() {
 		for (int y = passageY(); y < passageY() + 2; y++) {
-			int tc = (sideLeft ? 1 + SIDE_W - 1 : 1 + roomWidth() + 1) + y * width();
+			int tc = (sideLeft ? 1 + SIDE_W - 1 + shift() : 1 + roomWidth() + 1) + y * width();
 			com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap t = traps.get( tc );
 			if (t instanceof CageTrap && t.active) {
 				t.active = false;
@@ -408,8 +412,13 @@ public class ClearLevel extends SetFloorLevel {
 		}
 	}
 
+	//columns the layout is moved to the right by: when the item room is on the left, the extra column is on the left
+	private int shift() {
+		return sideLeft ? 1 : 0;
+	}
+
 	private int mainX() {
-		return sideLeft ? 1 + SIDE_W + 1 : 1;
+		return sideLeft ? 1 + SIDE_W + 1 + shift() : 1;
 	}
 
 	private int exitCell() {
