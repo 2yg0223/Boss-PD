@@ -150,6 +150,21 @@ public class ClearLevel extends SetFloorLevel {
 			map[tc] = Terrain.TRAP;
 		}
 
+		//a way down in one wall of the item room, so it isn't a dead end: random place among the wall cells
+		// around the room (top, bottom, and the outer side; not the side of the passage)
+		java.util.ArrayList<Integer> wallSpots = new java.util.ArrayList<>();
+		for (int x = sideX; x < sideX + SIDE_W; x++) {
+			wallSpots.add( x + 2 * width() );
+			wallSpots.add( x + (3 + SIDE_H) * width() );
+		}
+		int outerX = sideLeft ? sideX - 1 : sideX + SIDE_W;
+		for (int y = 3; y < 3 + SIDE_H; y++) {
+			wallSpots.add( outerX + y * width() );
+		}
+		int itemExit = wallSpots.get( Random.Int( wallSpots.size() ) );
+		transitions.add( new LevelTransition( this, itemExit, LevelTransition.Type.REGULAR_EXIT ) );
+		map[itemExit] = Terrain.EXIT;
+
 		//the altar (pedestal) for the boss hint note, 4 cells below the exit
 		int altar = exit + 4 * width();
 		//plain floor under it; the look comes from the custom tile, the rest (solid) from buildFlagMaps
