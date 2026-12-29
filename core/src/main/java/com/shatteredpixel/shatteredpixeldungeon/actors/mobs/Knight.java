@@ -784,6 +784,15 @@ public class Knight extends Mob {
 		}
 	}
 
+	//while the knight is paralysed (e.g. after a parried thrust) every attack of the hero is a surprise attack
+	@Override
+	public boolean surprisedBy( Char enemy, boolean attacking ) {
+		if (buff( Paralysis.class ) != null && enemy == Dungeon.hero && (!attacking || enemy.canSurpriseAttack())) {
+			return true;
+		}
+		return super.surprisedBy( enemy, attacking );
+	}
+
 	//boss pd: burst resistance (method 2). Only physical attacks (hits from a character) are affected, since armor
 	//cannot stop magic or damage over time. Hits of 5+ damage are reduced by a ratio that grows linearly,
 	//from 0% at 4 damage up to 50% at 50 damage, and stays at 50% above that.
