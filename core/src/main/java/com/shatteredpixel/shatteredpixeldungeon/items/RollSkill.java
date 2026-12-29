@@ -7,6 +7,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RollCooldown;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Rolling;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Sword;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Door;
@@ -132,8 +133,12 @@ public class RollSkill extends Item {
 			if (Dungeon.level.map[hero.pos] == Terrain.OPEN_DOOR) {
 				Door.leave( hero.pos );
 			}
+			final int start = hero.pos;
 			hero.pos = landing;
 			Dungeon.level.occupyCell( hero );
+
+			//rolling past the Demon Sword makes it lose the hero
+			Sword.onHeroRolled( start, landing );
 
 			//attacks miss until the hero's next action
 			Buff.affect( hero, Rolling.class );

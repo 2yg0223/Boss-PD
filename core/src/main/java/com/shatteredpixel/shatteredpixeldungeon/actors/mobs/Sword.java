@@ -113,9 +113,74 @@ public class Sword extends Mob {
 		return INFINITE_ACCURACY;
 	}
 
+	//---- Losing the hero: the hero rolls past it ----
+	//When the hero's roll goes past the sword (the sword is beside the roll's path, not behind
+	// the start and not beyond the landing cell), the sword loses sight of the hero and loses
+	// its next turn. While it is lost the hero's hit is a surprise attack: it can't dodge it,
+	// and the damage is multiplied (SURPRISE_DAMAGE_MULTI, a temporary number).
+	private static final float SURPRISE_DAMAGE_MULTI = 2f;
+	//how far from the roll's line the sword can be and still be passed (in cells)
+	private static final float PASS_DISTANCE = 1.01f;
+
+	private boolean lostHero = false;
+	//its lost turn has started (it is standing there doing nothing)
+	private boolean lostSkipped = false;
+
+	//called by the roll skill when the hero rolled from one cell to another
+	public static void onHeroRolled( int from, int to ) {
+		if (Dungeon.level == null) return;
+		for (Mob mob : Dungeon.level.mobs.toArray( new Mob[0] )) {
+			if (mob instanceof Sword) {
+				((Sword)mob).checkRolledPast( from, to );
+			}
+		}
+	}
+
+	private void checkRolledPast( int from, int to ) {
+		if (!isAlive() || finalePending || skipFinale || lostHero || state != HUNTING) return;
+
+		int w = Dungeon.level.width();
+		//the roll (d) and the sword's place seen from the start (s), in cells
+		float dx = to % w - from % w;
+		float dy = to / w - from / w;
+		float sx = pos % w - from % w;
+		float sy = pos / w - from / w;
+		float dd = dx * dx + dy * dy;
+		if (dd == 0) return;
+
+		//t: where along the roll the sword is (0 = at the start, 1 = at the landing cell)
+		float t = (sx * dx + sy * dy) / dd;
+		//how far from the roll's line it is
+		float side = Math.abs( sx * dy - sy * dx ) / (float)Math.sqrt( dd );
+		if (t < 0f || t > 1f || side > PASS_DISTANCE) return;
+
+		lostHero = true;
+		lostSkipped = false;
+		enemySeen = false;
+		if (sprite != null) {
+			sprite.showStatus( CharSprite.WARNING, "?" );
+		}
+	}
+
+	//while it is lost the hero's attack is a surprise attack
+	@Override
+	public boolean surprisedBy( Char enemy, boolean attacking ) {
+		if (lostHero && enemy == Dungeon.hero && (!attacking || enemy.canSurpriseAttack())) {
+			return true;
+		}
+		return super.surprisedBy( enemy, attacking );
+	}
+
 	//50% damage resistance (an odd number is rounded up or down by chance, so it is 50% on average)
 	@Override
 	public void damage( int dmg, Object src ) {
+		//the surprise attack lands harder, and it is over once it has landed
+		if (lostHero && src == Dungeon.hero) {
+			dmg = Math.round( dmg * SURPRISE_DAMAGE_MULTI );
+			lostHero = false;
+			lostSkipped = false;
+		}
+
 		float taken = dmg * DAMAGE_TAKEN;
 		int whole = (int)taken;
 		if (Random.Float() < taken - whole) whole++;
@@ -260,6 +325,16 @@ public class Sword extends Mob {
 			deathMarked = false;
 			die( this );
 			return true;
+		}
+		if (lostHero) {
+			if (!lostSkipped) {
+				//its lost turn: it stands there, not knowing where the hero is
+				lostSkipped = true;
+				spend( TICK );
+				return true;
+			}
+			lostHero = false;
+			lostSkipped = false;
 		}
 		if (finalePending) {
 			finalePending = false;
