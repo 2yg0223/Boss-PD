@@ -116,9 +116,7 @@ public class Sword extends Mob {
 	//---- Losing the hero: the hero rolls past it ----
 	//When the hero's roll goes past the sword (the sword is beside the roll's path, not behind
 	// the start and not beyond the landing cell), the sword loses sight of the hero and loses
-	// its next turn. While it is lost the hero's hit is a surprise attack: it can't dodge it,
-	// and the damage is multiplied (SURPRISE_DAMAGE_MULTI, a temporary number).
-	private static final float SURPRISE_DAMAGE_MULTI = 2f;
+	// its next turn. While it is lost the hero's hit is a surprise attack: it can't dodge it.
 	//how far from the roll's line the sword can be and still be passed (in cells)
 	private static final float PASS_DISTANCE = 1.01f;
 
@@ -174,9 +172,9 @@ public class Sword extends Mob {
 	//50% damage resistance (an odd number is rounded up or down by chance, so it is 50% on average)
 	@Override
 	public void damage( int dmg, Object src ) {
-		//the surprise attack lands harder, and it is over once it has landed
+		//the surprise attack has landed: it is over (the extra damage of a surprise attack is
+		// the same for every enemy, see Char.attack)
 		if (lostHero && src == Dungeon.hero) {
-			dmg = Math.round( dmg * SURPRISE_DAMAGE_MULTI );
 			lostHero = false;
 			lostSkipped = false;
 		}
