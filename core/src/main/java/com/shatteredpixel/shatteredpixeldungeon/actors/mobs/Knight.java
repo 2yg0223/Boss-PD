@@ -628,8 +628,6 @@ public class Knight extends Mob {
 		} else if (strikingKind == KIND_THRUST) {
 			//the knight is stunned for 2 turns
 			Paralysis.prolong( this, Paralysis.class, 2f );
-			//from now on the knight is thrown off balance: every attack of the hero is a surprise attack
-			brokenStance = true;
 		}
 	}
 
@@ -786,15 +784,15 @@ public class Knight extends Mob {
 		}
 	}
 
-	//set when a thrust is parried, and it never wears off: from then on every attack of the hero is a surprise attack
-	private boolean brokenStance = false;
-
+	//the hero's attacks are surprise attacks only while the knight is paralysed (e.g. after a parried thrust).
+	//Otherwise the knight is never surprised, except by an invisible hero: the default rule (enemySeen and
+	//field of view) is not used, because those values go stale while the knight is busy with its patterns
+	//and made the surprise attacks continue after the stun was over.
 	@Override
 	public boolean surprisedBy( Char enemy, boolean attacking ) {
-		if (brokenStance && enemy == Dungeon.hero && (!attacking || enemy.canSurpriseAttack())) {
-			return true;
-		}
-		return super.surprisedBy( enemy, attacking );
+		if (enemy != Dungeon.hero) return false;
+		if (attacking && !enemy.canSurpriseAttack()) return false;
+		return buff( Paralysis.class ) != null || enemy.invisible > 0;
 	}
 
 	//boss pd: burst resistance (method 2). Only physical attacks (hits from a character) are affected, since armor
@@ -859,7 +857,6 @@ public class Knight extends Mob {
 	private static final String LAST_THRUST_KEY = "last_thrust";
 	private static final String CHAIN_NEXT_KEY = "chain_next";
 	private static final String OPENING_DONE_KEY = "opening_done";
-	private static final String BROKEN_STANCE_KEY = "broken_stance";
 	private static final String LAST_KIND_KEY = "last_kind";
 	private static final String SLAM_QUICK_KEY = "slam_quick";
 
@@ -873,7 +870,6 @@ public class Knight extends Mob {
 		bundle.put( LAST_THRUST_KEY, lastWasThrust );
 		bundle.put( CHAIN_NEXT_KEY, chainNext );
 		bundle.put( OPENING_DONE_KEY, openingDone );
-		bundle.put( BROKEN_STANCE_KEY, brokenStance );
 		bundle.put( LAST_KIND_KEY, lastKind );
 		bundle.put( SLAM_QUICK_KEY, slamQuick );
 		if (slamCells != null) {
@@ -891,7 +887,6 @@ public class Knight extends Mob {
 		lastWasThrust = bundle.getBoolean( LAST_THRUST_KEY );
 		chainNext = bundle.getBoolean( CHAIN_NEXT_KEY );
 		openingDone = bundle.getBoolean( OPENING_DONE_KEY );
-		brokenStance = bundle.getBoolean( BROKEN_STANCE_KEY );
 		lastKind = bundle.contains( LAST_KIND_KEY ) ? bundle.getInt( LAST_KIND_KEY ) : -1;
 		slamQuick = bundle.getBoolean( SLAM_QUICK_KEY );
 		slamCells = bundle.contains( SLAM_CELLS_KEY ) ? bundle.getIntArray( SLAM_CELLS_KEY ) : null;
