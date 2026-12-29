@@ -93,8 +93,9 @@ public class SwordSprite extends MobSprite {
 			//seen from the sword toward the target, its left is the counter-clockwise side
 			float offset = fromLeft ? -half + SWING_SPAN * p : half - SWING_SPAN * p;
 			angle = aimAngle - BLADE_REST_ANGLE + offset;
-		} else if (!dead) {
-			//the blade always points at the hero
+		} else if (!dead && ch != null) {
+			//the blade always points at the hero (a picture that isn't in the game, like the one
+			// in the info window, stays as it is)
 			angle = facingAngle();
 		}
 	}
@@ -105,7 +106,7 @@ public class SwordSprite extends MobSprite {
 	private float facingAngle() {
 		com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero hero =
 				com.shatteredpixel.shatteredpixeldungeon.Dungeon.hero;
-		if (hero == null || hero.sprite == null) return 0f;
+		if (ch == null || hero == null || hero.sprite == null) return 0f;
 		double dx = hero.sprite.x + hero.sprite.width / 2 - (x + width / 2);
 		double dy = hero.sprite.y + hero.sprite.height / 2 - (y + height / 2);
 		if (dx == 0 && dy == 0) return angle;
