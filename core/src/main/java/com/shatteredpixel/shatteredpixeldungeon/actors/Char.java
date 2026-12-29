@@ -513,9 +513,11 @@ public abstract class Char extends Actor {
 			}
 
 			//boss pd: a surprise attack by the hero (whoever the enemy is) deals 30% more damage
+			boolean surpriseHit = false;
 			if (this == Dungeon.hero && enemy instanceof com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob
 					&& ((com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob)enemy).surprisedBy( this )) {
 				dmg *= SURPRISE_DAMAGE_MULTI;
+				surpriseHit = true;
 			}
 
 			if (buff( PowerOfMany.PowerBuff.class) != null){
@@ -599,7 +601,10 @@ public abstract class Char extends Actor {
 				return true;
 			}
 
+			//boss pd: the damage number of a surprise attack has a "!" after it
+			if (surpriseHit) enemy.damageSuffix = "!";
 			enemy.damage( effectiveDamage, this );
+			enemy.damageSuffix = "";
 
 			if (buff(FireImbue.class) != null)  buff(FireImbue.class).proc(enemy);
 			if (buff(FrostImbue.class) != null) buff(FrostImbue.class).proc(enemy);
