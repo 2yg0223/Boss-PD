@@ -2,6 +2,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
+import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RollCooldown;
@@ -106,13 +107,27 @@ public class RollSkill extends Item {
 			Ballistica line = new Ballistica( hero.pos, target, Ballistica.WONT_STOP );
 			int maxSteps = Math.min( DISTANCE, Dungeon.level.distance( hero.pos, target ) );
 			int dest = hero.pos;
+			int destStep = 0;
+			//the Demon Swords on the way (the roll goes through them)
+			final ArrayList<Sword> through = new ArrayList<>();
+			final ArrayList<Integer> throughStep = new ArrayList<>();
 			for (int i = 1; i <= maxSteps && i < line.path.size(); i++) {
 				int cell = line.path.get( i );
-				if (!Dungeon.level.passable[cell] || Dungeon.level.avoid[cell]
-						|| Actor.findChar( cell ) != null) {
+				if (!Dungeon.level.passable[cell] || Dungeon.level.avoid[cell]) {
+					break;
+				}
+				Char in = Actor.findChar( cell );
+				if (in instanceof Sword) {
+					//can't land on it, but can roll through it
+					through.add( (Sword)in );
+					throughStep.add( i );
+					continue;
+				}
+				if (in != null) {
 					break;
 				}
 				dest = cell;
+				destStep = i;
 			}
 
 			if (dest == hero.pos) {
@@ -133,12 +148,15 @@ public class RollSkill extends Item {
 			if (Dungeon.level.map[hero.pos] == Terrain.OPEN_DOOR) {
 				Door.leave( hero.pos );
 			}
-			final int start = hero.pos;
 			hero.pos = landing;
 			Dungeon.level.occupyCell( hero );
 
-			//rolling past the Demon Sword makes it lose the hero
-			Sword.onHeroRolled( start, landing );
+			//rolling through the Demon Sword (landing behind it) makes it lose the hero
+			for (int k = 0; k < through.size(); k++) {
+				if (throughStep.get( k ) < destStep) {
+					through.get( k ).loseHero();
+				}
+			}
 
 			//attacks miss until the hero's next action
 			Buff.affect( hero, Rolling.class );

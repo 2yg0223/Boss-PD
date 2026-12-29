@@ -113,44 +113,17 @@ public class Sword extends Mob {
 		return INFINITE_ACCURACY;
 	}
 
-	//---- Losing the hero: the hero rolls past it ----
-	//When the hero's roll goes past the sword (the sword is beside the roll's path, not behind
-	// the start and not beyond the landing cell), the sword loses sight of the hero and loses
-	// its next turn. While it is lost the hero's hit is a surprise attack: it can't dodge it.
-	//how far from the roll's line the sword can be and still be passed (in cells)
-	private static final float PASS_DISTANCE = 1.01f;
-
+	//---- Losing the hero: the hero rolls through it ----
+	//The hero's roll can go straight through the sword (it is the only enemy it can pass). The
+	// sword then loses sight of the hero and loses its next turn. While it is lost the hero's hit
+	// is a surprise attack: it can't dodge it.
 	private boolean lostHero = false;
 	//its lost turn has started (it is standing there doing nothing)
 	private boolean lostSkipped = false;
 
-	//called by the roll skill when the hero rolled from one cell to another
-	public static void onHeroRolled( int from, int to ) {
-		if (Dungeon.level == null) return;
-		for (Mob mob : Dungeon.level.mobs.toArray( new Mob[0] )) {
-			if (mob instanceof Sword) {
-				((Sword)mob).checkRolledPast( from, to );
-			}
-		}
-	}
-
-	private void checkRolledPast( int from, int to ) {
+	//called by the roll skill for every sword the hero rolled through
+	public void loseHero() {
 		if (!isAlive() || finalePending || skipFinale || lostHero || state != HUNTING) return;
-
-		int w = Dungeon.level.width();
-		//the roll (d) and the sword's place seen from the start (s), in cells
-		float dx = to % w - from % w;
-		float dy = to / w - from / w;
-		float sx = pos % w - from % w;
-		float sy = pos / w - from / w;
-		float dd = dx * dx + dy * dy;
-		if (dd == 0) return;
-
-		//t: where along the roll the sword is (0 = at the start, 1 = at the landing cell)
-		float t = (sx * dx + sy * dy) / dd;
-		//how far from the roll's line it is
-		float side = Math.abs( sx * dy - sy * dx ) / (float)Math.sqrt( dd );
-		if (t < 0f || t > 1f || side > PASS_DISTANCE) return;
 
 		lostHero = true;
 		lostSkipped = false;
