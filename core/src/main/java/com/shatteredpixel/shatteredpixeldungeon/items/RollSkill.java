@@ -103,12 +103,12 @@ public class RollSkill extends Item {
 			if (target == hero.pos) return;
 
 			//walk up to DISTANCE cells along the line (fewer if the chosen cell is closer),
-			// stopping before anything in the way
+			// stopping before walls (the roll goes through characters, but lands on a free cell)
 			Ballistica line = new Ballistica( hero.pos, target, Ballistica.WONT_STOP );
 			int maxSteps = Math.min( DISTANCE, Dungeon.level.distance( hero.pos, target ) );
 			int dest = hero.pos;
 			int destStep = 0;
-			//the Demon Swords on the way (the roll goes through them)
+			//the Demon Swords on the way (rolling through one makes it lose the hero)
 			final ArrayList<Sword> through = new ArrayList<>();
 			final ArrayList<Integer> throughStep = new ArrayList<>();
 			for (int i = 1; i <= maxSteps && i < line.path.size(); i++) {
@@ -117,14 +117,13 @@ public class RollSkill extends Item {
 					break;
 				}
 				Char in = Actor.findChar( cell );
-				if (in instanceof Sword) {
-					//can't land on it, but can roll through it
-					through.add( (Sword)in );
-					throughStep.add( i );
-					continue;
-				}
 				if (in != null) {
-					break;
+					//the roll goes through anybody, but can't land on them
+					if (in instanceof Sword) {
+						through.add( (Sword)in );
+						throughStep.add( i );
+					}
+					continue;
 				}
 				dest = cell;
 				destStep = i;
