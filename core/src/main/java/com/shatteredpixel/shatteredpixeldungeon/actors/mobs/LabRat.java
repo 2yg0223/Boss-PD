@@ -190,6 +190,15 @@ public class LabRat extends Mob {
 		else if (paralysed <= 0) sprite.remove( CharSprite.State.PARALYSED );
 	}
 
+	//The rat never notices the hero (enemySeen stays false), which the normal rule takes as "not seen",
+	// so every hit was a surprise attack. Here only an invisible hero surprises it.
+	@Override
+	public boolean surprisedBy( Char enemy, boolean attacking ) {
+		if (enemy != Dungeon.hero) return false;
+		if (attacking && !enemy.canSurpriseAttack()) return false;
+		return enemy.invisible > 0;
+	}
+
 	//a stunned rat can be hit for sure, like a paralysed one
 	@Override
 	public int defenseSkill( Char enemy ) {
