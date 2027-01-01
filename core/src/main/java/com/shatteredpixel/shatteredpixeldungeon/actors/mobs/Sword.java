@@ -68,9 +68,11 @@ public class Sword extends Mob {
 	private static final int ATTACK_HEALTH_COST = 1;
 	private static final int PARRY_HEALTH_COST = 3;
 
-	//each attack that lands: this chance to make the hero bleed, starting at this much damage
-	private static final float BLEED_CHANCE = 0.4f;
-	private static final float BLEED_START = 3f;
+	//each attack that lands: this chance to make the hero bleed. The bleed starts at 2 damage
+	// and each new one adds 1 (it stacks), up to 3.
+	private static final float BLEED_CHANCE = 0.3f;
+	private static final float BLEED_START = 2f;
+	private static final float BLEED_MAX = 3f;
 
 	{
 		spriteClass = SwordSprite.class;
@@ -204,10 +206,12 @@ public class Sword extends Mob {
 
 		if (enemy.isAlive() && Random.Float() < BLEED_CHANCE) {
 			Bleeding bleeding = Buff.affect( enemy, Bleeding.class );
-			//start exactly at 3 (Bleeding.set would lower it). A stronger bleed that is already
-			// there is not stacked on, only raised to 3 if it is weaker.
-			if (bleeding.level() < BLEED_START) {
-				bleeding.extend( BLEED_START - bleeding.level() );
+			//no bleed yet (or a weak one): 2. One that is already there: 1 more, but never past 3.
+			// A bleed that is already 3 or more (from something else) is left alone.
+			float level = bleeding.level();
+			if (level < BLEED_MAX) {
+				float target = Math.min( BLEED_MAX, Math.max( BLEED_START, level + 1f ) );
+				bleeding.extend( target - level );
 				enemy.needsIncomingDOTUpdate = true;
 			}
 		}
