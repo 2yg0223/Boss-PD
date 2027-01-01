@@ -56,7 +56,7 @@ public class ParalyticDart extends TippedDart {
 		return desc();
 	}
 
-	//boss pd: it is used up when thrown: it leaves nothing behind (no dart that drops, no dart that
+	//boss pd: it is used up when it hits or is thrown at nothing: it leaves nothing behind (no dart that drops, no dart that
 	// sticks to the target, no leftover plain dart)
 	@Override
 	protected void onThrow( int cell ) {
@@ -64,6 +64,9 @@ public class ParalyticDart extends TippedDart {
 		if (enemy == null || enemy == curUser) {
 			parent = null;
 		} else if (!curUser.shoot( enemy, this )) {
+			//dodged: it is not used up, it drops there
+			rangedMiss( cell );
+		} else {
 			parent = null;
 		}
 	}

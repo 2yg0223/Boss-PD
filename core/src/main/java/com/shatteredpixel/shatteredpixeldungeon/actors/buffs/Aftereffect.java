@@ -3,12 +3,12 @@ package com.shatteredpixel.shatteredpixeldungeon.actors.buffs;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 
 /**
- * boss pd: what is left after the Anesthesia (5 turns). The Lab Rat regenerates slower and is 33%
+ * boss pd: what is left after the Anesthesia (4 turns). The Lab Rat regenerates slower and is 33%
  * slower in it, see LabRat.
  */
 public class Aftereffect extends FlavourBuff {
 
-	public static final float DURATION = 5f;
+	public static final float DURATION = 4f;
 
 	{
 		type = buffType.NEGATIVE;
