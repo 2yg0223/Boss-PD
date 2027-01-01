@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.tiles;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.levels.Boss3Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.LastShopLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
@@ -93,7 +94,7 @@ public class TerrainFeaturesTilemap extends DungeonTilemap {
 		} else if (tile == Terrain.ALCHEMY) {
 			return 135 + 16*stage;
 
-		} else if (tile == Terrain.STATUE || tile == Terrain.STATUE_SP) {
+		} else if ((tile == Terrain.STATUE && !(Dungeon.level instanceof Boss3Level)) || tile == Terrain.STATUE_SP) {
 			return 136 + 16*stage;
 
 		} else if (tile == Terrain.REGION_DECO) {
