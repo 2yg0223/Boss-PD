@@ -9,7 +9,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
  */
 public class Anesthesia extends Paralysis {
 
-	public static final float DURATION = 8f;
+	public static final float DURATION = 4f;
 
 	//damage doesn't break it
 	@Override

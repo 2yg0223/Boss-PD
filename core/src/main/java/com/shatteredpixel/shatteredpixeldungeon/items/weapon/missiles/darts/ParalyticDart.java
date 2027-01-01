@@ -72,7 +72,7 @@ public class ParalyticDart extends TippedDart {
 	public int proc( Char attacker, Char defender, int damage ) {
 		//when processing charged shot, only stun enemies
 		if (!processingChargedShot || attacker.alignment != defender.alignment) {
-			//boss pd: always 8 turns, and damage doesn't break it (see Anesthesia)
+			//boss pd: always 4 turns, and damage doesn't break it (see Anesthesia)
 			Buff.prolong(defender, Anesthesia.class, Anesthesia.DURATION);
 		}
 		return super.proc( attacker, defender, damage );

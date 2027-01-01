@@ -44,7 +44,7 @@ import com.watabou.utils.PointF;
  *  - a door is there: door mode. One ram per action (the same ram as in the opening scene), 3 in
  *    all; the 3rd breaks the door and the rat runs through it, then it is stunned for 3 actions.
  *    After that, 2 turns with 1 action, 1 turn with 2 actions, then 4 again.
- *  - the paralysis of the paralytic dart is the one exception: it counts real turns (8), and the
+ *  - the paralysis of the paralytic dart is the one exception: it counts real turns (4), and the
  *    rat does nothing at all in them.
  *
  * Opening scene (real time, nothing else acts until it ends), when the hero crosses the mint line:
@@ -494,7 +494,7 @@ public class LabRat extends Mob {
 	}
 
 	//how much more likely a way is that leads on the shortest road to a door it can break
-	private static final float GUIDE_BOOST = 4f;
+	private static final float GUIDE_BOOST = 3f;
 
 	//Which of the 8 ways are the first step of a shortest road to a door that can be broken.
 	// The road is searched from every such door outwards over the cells it can walk on.
