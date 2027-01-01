@@ -6,6 +6,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Aftereffect;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Anesthesia;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
@@ -191,12 +192,13 @@ public class LabRat extends Mob {
 	}
 
 	//The rat never notices the hero (enemySeen stays false), which the normal rule takes as "not seen",
-	// so every hit was a surprise attack. Here only an invisible hero surprises it.
+	// so every hit was a surprise attack. Like the Knight: it is surprised while it is paralysed (the
+	// anesthesia or its own stun), or when the hero is invisible. Not in the aftereffect.
 	@Override
 	public boolean surprisedBy( Char enemy, boolean attacking ) {
 		if (enemy != Dungeon.hero) return false;
 		if (attacking && !enemy.canSurpriseAttack()) return false;
-		return enemy.invisible > 0;
+		return buff( Paralysis.class ) != null || stunActions > 0 || enemy.invisible > 0;
 	}
 
 	//a stunned rat can be hit for sure, like a paralysed one
