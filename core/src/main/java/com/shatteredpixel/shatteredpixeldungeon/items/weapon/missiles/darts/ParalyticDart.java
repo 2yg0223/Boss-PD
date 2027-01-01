@@ -44,6 +44,12 @@ public class ParalyticDart extends TippedDart {
 		return 0;
 	}
 
+	//boss pd: no strength needed (so the hero never gets the penalty of a weak hero)
+	@Override
+	public int STRReq( int lvl ) {
+		return 0;
+	}
+
 	//boss pd: only the description (no tier, strength, accuracy or durability text of a thrown weapon)
 	@Override
 	public String info() {
