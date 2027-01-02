@@ -273,8 +273,10 @@ public class ClearLevel extends SetFloorLevel {
 			}
 		}
 
-		//the tiles fall one after the other, in random order
+		//the tiles fall one after the other, in random order; the exit is the last one
 		java.util.Collections.shuffle( changed, new java.util.Random( Random.Int() ) );
+		changed.remove( Integer.valueOf( exit ) );
+		changed.add( exit );
 		float t = 0;
 		for (final int c : changed) {
 			t += Random.Float( 0.05f, 0.25f );
